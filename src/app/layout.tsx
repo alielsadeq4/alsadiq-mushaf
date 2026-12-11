@@ -7,6 +7,9 @@ import { ThemeProvider } from "@/components/layout/theme-provider";
 import { PlayerProvider } from "@/components/audio/player-provider";
 import { PWARegister } from "@/components/layout/pwa-register";
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://alsadiq-mushaf.vercel.app").replace(/\/+$/, "");
+const GSC_VERIFICATION = process.env.NEXT_PUBLIC_GSC_VERIFICATION || "";
+
 const cairo = Cairo({
   variable: "--font-sans",
   subsets: ["arabic", "latin"],
@@ -42,7 +45,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://sadik.example.com"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "الصادق — منصة الاستماع الإسلامي",
     template: "%s — الصادق",
@@ -97,6 +100,7 @@ export const metadata: Metadata = {
     email: false,
     address: false,
   },
+  verification: GSC_VERIFICATION ? { google: GSC_VERIFICATION } : undefined,
 };
 
 export default function RootLayout({

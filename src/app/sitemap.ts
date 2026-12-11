@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
+import { SURAHS } from "@/data/surahs";
 
-const ROUTES = [
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://alsadiq-mushaf.vercel.app").replace(/\/+$/, "");
+
+const MAIN_ROUTES = [
   "",
   "/quran",
   "/hifdh",
@@ -25,12 +28,21 @@ const ROUTES = [
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://sadik.example.com";
   const now = new Date();
-  return ROUTES.map((route) => ({
-    url: `${baseUrl}${route}`,
+
+  const mainEntries: MetadataRoute.Sitemap = MAIN_ROUTES.map((route) => ({
+    url: `${SITE_URL}${route}`,
     lastModified: now,
     changeFrequency: "weekly" as const,
     priority: route === "" ? 1.0 : 0.8,
   }));
+
+  const surahEntries: MetadataRoute.Sitemap = SURAHS.map((surah) => ({
+    url: `${SITE_URL}/quran/${surah.id}`,
+    lastModified: now,
+    changeFrequency: "monthly" as const,
+    priority: 0.7,
+  }));
+
+  return [...mainEntries, ...surahEntries];
 }
