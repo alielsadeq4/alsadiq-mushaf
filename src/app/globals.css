@@ -315,3 +315,156 @@ input[type="range"].audio-slider::-moz-range-thumb {
     animation: none;
   }
 }
+
+/* ============================================================
+   SDS-2 — نظام تصميم الصادق v2 «الفخامة الهادئة»
+   المرجع الكامل: docs/DESIGN-SYSTEM.md
+   ============================================================ */
+
+/* --- تدرجات العلامة --- */
+.gradient-brand {
+  background-image: linear-gradient(135deg, var(--burgundy) 0%, #8b2f3d 45%, var(--gold) 100%);
+}
+.gradient-gold {
+  background-image: linear-gradient(135deg, var(--gold) 0%, #e3c888 100%);
+}
+.text-gradient-brand {
+  background: linear-gradient(120deg, var(--burgundy), var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dark .text-gradient-brand {
+  background: linear-gradient(120deg, #e3c888, var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* --- أسطح زجاجية وأضواء ناعمة --- */
+.glass-strong {
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+.shadow-glow-gold {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent),
+    0 8px 32px -8px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+.shadow-glow-primary {
+  box-shadow: 0 8px 32px -8px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+/* --- الرفعة الطفيفة (بطاقات تفاعلية) --- */
+.card-lift {
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease;
+}
+.card-lift:hover {
+  transform: translateY(-2px);
+}
+.card-lift:active {
+  transform: translateY(0);
+}
+
+/* --- البصمة اللمسية: كل زر يعانق الإصبع --- */
+.pressable {
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pressable:active {
+  transform: scale(0.97);
+}
+
+/* --- حركات الدخول المعتمدة --- */
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.animate-scale-in {
+  animation: scaleIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  70% {
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.animate-pop-in {
+  animation: popIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.animate-slide-in-right {
+  animation: slideInRight 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes floatY {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.animate-float {
+  animation: floatY 4s ease-in-out infinite;
+}
+
+/* تأخيرات التتالي */
+.delay-anim-1 { animation-delay: 60ms; }
+.delay-anim-2 { animation-delay: 120ms; }
+.delay-anim-3 { animation-delay: 180ms; }
+.delay-anim-4 { animation-delay: 240ms; }
+.delay-anim-5 { animation-delay: 300ms; }
+.delay-anim-6 { animation-delay: 360ms; }
+
+/* لمعان الشيمر لهياكل التحميل */
+@keyframes shimmerX {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(
+    100deg,
+    var(--muted) 40%,
+    color-mix(in srgb, var(--card) 70%, var(--muted-foreground) 8%) 50%,
+    var(--muted) 60%
+  );
+  background-size: 200% 100%;
+  animation: shimmerX 1.6s ease-in-out infinite;
+}
+
+/* نقشة الزخرفة الإسلامية الماسية — للأغلفة والهيدرات الفخمة */
+.pattern-diamond {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath fill='none' stroke='%23C9A15A' stroke-width='0.6' opacity='0.18' d='M28 4L52 28L28 52L4 28Z M28 14L42 28L28 42L14 28Z'/%3E%3Ccircle cx='28' cy='28' r='2.5' fill='%23C9A15A' opacity='0.25'/%3E%3C/svg%3E");
+}
