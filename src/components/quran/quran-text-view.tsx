@@ -7,6 +7,7 @@ import {
   Share2,
   Play,
   FileText,
+  ImagePlus,
   Languages,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -20,7 +21,9 @@ import {
   TRANSLATION_SOURCE,
   type TranslationVerse,
 } from "@/services/quran/translationService";
+import { getSurahById } from "@/data/surahs";
 import { shareAyah } from "@/lib/share";
+import { ShareImageDialog } from "@/components/quran/share-image-dialog";
 import { cn } from "@/lib/utils";
 
 interface QuranTextViewProps {
@@ -45,6 +48,9 @@ export function QuranTextView({
   const [verses, setVerses] = useState<QuranVerse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // الآية المُخطرّة لمشاركتها كصورة (بطاقة Canvas)
+  const [imageAyah, setImageAyah] = useState<QuranVerse | null>(null);
 
   // English translation (global toggle — loaded lazily for the whole surah)
   const [showTranslation, setShowTranslation] = useState(false);
@@ -185,6 +191,8 @@ export function QuranTextView({
       // shareAyah handles its own fallbacks; silent here
     }
   };
+
+  const surahMeta = getSurahById(surahId);
 
   // ============ Loading skeleton ============
   if (loading) {
@@ -343,6 +351,16 @@ export function QuranTextView({
                   <Share2 className="h-3.5 w-3.5" />
                   مشاركة
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setImageAyah(verse)}
+                  aria-label={`مشاركة الآية ${verse.n} كصورة`}
+                  title="مشاركة كصورة"
+                  className="pressable inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  صورة
+                </button>
               </div>
 
               {/* Tafsir panel */}
@@ -380,6 +398,17 @@ export function QuranTextView({
           {TRANSLATION_SOURCE}
         </p>
       )}
+
+      {/* حوار مشاركة الآية كصورة */}
+      <ShareImageDialog
+        open={imageAyah !== null}
+        onOpenChange={(o) => {
+          if (!o) setImageAyah(null);
+        }}
+        text={imageAyah?.text ?? ""}
+        surahName={surahMeta?.name ?? "القرآن"}
+        ayahNumber={imageAyah?.n ?? 0}
+      />
     </Card>
   );
 }
