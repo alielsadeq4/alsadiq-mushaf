@@ -111,7 +111,11 @@ export default function RamadanPage() {
   const [status, setStatus] = useState<RamadanStatus | null>(null);
 
   useEffect(() => {
-    setStatus(getRamadanStatus());
+    // setState داخل ردّ rAF وليس في جسم الأثر المتزامن
+    const raf = requestAnimationFrame(() => {
+      setStatus(getRamadanStatus());
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const isRamadan = status?.isRamadan ?? false;

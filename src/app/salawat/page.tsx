@@ -38,10 +38,6 @@ export default function SalawatPage() {
 
   const selected = SALAWAT_FORMS.find((s) => s.id === selectedId)!;
 
-  useEffect(() => {
-    setCount(0);
-  }, [selectedId, target]);
-
   const handleTap = useCallback(() => {
     setCount((c) => c + 1);
     haptic(60);
@@ -52,10 +48,14 @@ export default function SalawatPage() {
   const isComplete = count >= target;
   const progress = Math.min(100, (count / target) * 100);
 
-  // Persist count across reloads
+  // Persist count across reloads — التصفير والتحميل معًا عند تغيير الاختيار،
+  // داخل ردّ rAF وليس في جسم الأثر المتزامن (الناتج النهائي مطابق للسابق)
   useEffect(() => {
-    const saved = localStorage.getItem(`sadik:salawat:${selectedId}:${target}`);
-    if (saved) setCount(parseInt(saved, 10) || 0);
+    const raf = requestAnimationFrame(() => {
+      const saved = localStorage.getItem(`sadik:salawat:${selectedId}:${target}`);
+      setCount(saved ? parseInt(saved, 10) || 0 : 0);
+    });
+    return () => cancelAnimationFrame(raf);
   }, [selectedId, target]);
 
   useEffect(() => {

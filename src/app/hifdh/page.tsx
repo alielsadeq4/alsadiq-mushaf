@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   BookMarked,
@@ -51,14 +51,12 @@ import { cn } from "@/lib/utils";
 import { SURAHS, getSurahById } from "@/data/surahs";
 import { getHijriInfo } from "@/lib/hijri";
 import {
-  EMPTY_STREAK,
   computeGoals,
   getTodayKey,
   updateStreakOnActivity,
 } from "@/lib/progress";
 import {
   progressStorage,
-  DEFAULT_GOAL_PAGES,
   type ProgressSnapshot,
 } from "@/lib/storage/progress";
 
@@ -216,10 +214,15 @@ const JUZ_NAMES: Record<number, string> = {
 
 const GOAL_PRESETS = [1, 3, 5, 10, 20];
 
+const noopSubscribe = () => () => {};
+
 export default function HifdhPage() {
-  const [mounted, setMounted] = useState(false);
-  const [khatmah, setKhatmah] = useState<KhatmahState>({ completedJuz: [], startedAt: Date.now() });
-  const [hifdh, setHifdh] = useState<HifdhState>({});
+  // Lazy initializers: بيانات الخزن تُقرأ في أول رندر عميل — قبل انقلاب
+  // `mounted` لا يُرسم منها شيء (هيكل تحميل من الطرفين). نفس نمط daily-plan:
+  // useSyncExternalStore + مُهيّئات كسولة محمية بفحص window — بلا أي setState داخل الأثر.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const [khatmah, setKhatmah] = useState<KhatmahState>(() => loadKhatmah());
+  const [hifdh, setHifdh] = useState<HifdhState>(() => loadHifdh());
   const [group, setGroup] = useState<GroupFilter>("juz-amma");
   const [search, setSearch] = useState("");
   const [dialogSurah, setDialogSurah] = useState<number | null>(null);
@@ -228,20 +231,7 @@ export default function HifdhPage() {
 
   // وضع الصفحات (604)
   const [mode, setMode] = useState<Mode>("surahs");
-  const [progress, setProgress] = useState<ProgressSnapshot>({
-    streak: EMPTY_STREAK,
-    goalPages: DEFAULT_GOAL_PAGES,
-    khatmahPages: [],
-    reviewPages: [],
-    dailyLog: {},
-  });
-
-  useEffect(() => {
-    setMounted(true);
-    setKhatmah(loadKhatmah());
-    setHifdh(loadHifdh());
-    setProgress(progressStorage.getAll());
-  }, []);
+  const [progress, setProgress] = useState<ProgressSnapshot>(() => progressStorage.getAll());
 
   const persistKhatmah = useCallback((next: KhatmahState) => {
     setKhatmah(next);

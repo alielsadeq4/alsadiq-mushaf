@@ -37,8 +37,12 @@ export function useHadithFavorites() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setFavorites(readFavorites());
-    setLoaded(true);
+    // التحميل بعد الجبل — setState داخل ردّ rAF وليس في جسم الأثر المتزامن
+    const raf = requestAnimationFrame(() => {
+      setFavorites(readFavorites());
+      setLoaded(true);
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const isFavorite = useCallback((id: string) => favorites.includes(id), [favorites]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -33,21 +33,19 @@ interface MonthView {
   month: number;
 }
 
-export default function CalendarPage() {
-  const [ready, setReady] = useState(false);
-  const [supported, setSupported] = useState(true);
-  const [today, setToday] = useState<HijriInfo | null>(null);
-  const [view, setView] = useState<MonthView | null>(null);
+const noopSubscribe = () => () => {};
 
-  // الحساب الهجري محلي عبر Intl — يُعرض بعد التركيب لتفادي اختلاف الترطيب.
-  useEffect(() => {
-    const ok = isUmalquraSupported();
-    const t = hijriToday();
-    setSupported(ok);
-    setToday(t);
-    if (ok && t) setView({ year: t.year, month: t.month });
-    setReady(true);
-  }, []);
+export default function CalendarPage() {
+  // Lazy initializers: قيم الهجري تُحسب في أول رندر عميل — قبل انقلاب `mounted`
+  // لا يُرسم منها شيء (هيكل تحميل من الطرفين)، فيتطابق ترطيب SSR مع العميل.
+  // نفس نمط daily-plan: useSyncExternalStore + مُهيّئات كسولة بلا أي setState داخل الأثر.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const [supported] = useState(() => isUmalquraSupported());
+  const [today] = useState(() => hijriToday());
+  const [view, setView] = useState<MonthView | null>(() =>
+    supported && today ? { year: today.year, month: today.month } : null
+  );
+  const ready = mounted;
 
   const gregFmt = useMemo(() => {
     try {
@@ -109,7 +107,6 @@ export default function CalendarPage() {
   const gregorianRange = useMemo(() => {
     if (!grid.length) return "";
     return `${fmtGreg(grid[0].gregorianDate)} — ${fmtGreg(grid[grid.length - 1].gregorianDate)}`;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [grid, gregFmt]);
 
   if (!ready) {

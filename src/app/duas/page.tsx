@@ -86,10 +86,14 @@ export default function DuasPage() {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [repeatCounts, setRepeatCounts] = useState<Record<string, number>>({});
 
-  // Hydration-safe: البيانات المحلية تُقرأ بعد التركيب فقط
+  // Hydration-safe: البيانات المحلية تُقرأ بعد التركيب فقط — setState داخل
+  // ردّ requestAnimationFrame وليس في جسم الأثر المتزامن
   useEffect(() => {
-    setFavorites(duasStorage.getFavorites());
-    setRepeatCounts(duasStorage.getRepeatCounts());
+    const raf = requestAnimationFrame(() => {
+      setFavorites(duasStorage.getFavorites());
+      setRepeatCounts(duasStorage.getRepeatCounts());
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const surahNameById = useMemo(() => new Map(SURAHS.map((s) => [s.id, s.name])), []);

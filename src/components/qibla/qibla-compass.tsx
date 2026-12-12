@@ -127,22 +127,28 @@ export function QiblaCompass({ lat, lng }: QiblaCompassProps) {
   }, [pushHeading, stopListening]);
 
   // قرار البدء: إذن iOS، أو استماع مباشر، أو لا حساس أصلًا → ثابت
+  // (كل الـsetState داخل ردود rAF وليس في جسم الأثر المتزامن؛ التنظيف يلغي
+  // الـrAF غير المنطلق ويوقف الاستماع المنطلق — نفس سلوك السابق).
   useEffect(() => {
     const DOME = (typeof window !== "undefined"
       ? window.DeviceOrientationEvent
       : undefined) as DeviceOrientationEventCtorWithPermission | undefined;
+    let raf = 0;
     if (!DOME) {
-      setPhase("fallback");
-      return;
+      raf = requestAnimationFrame(() => setPhase("fallback"));
+    } else if (typeof DOME.requestPermission === "function") {
+      raf = requestAnimationFrame(() => {
+        setNeedsPermission(true);
+        setPhase("idle");
+      });
+    } else {
+      raf = requestAnimationFrame(() => {
+        setPhase("listening");
+        startListening();
+      });
     }
-    if (typeof DOME.requestPermission === "function") {
-      setNeedsPermission(true);
-      setPhase("idle");
-      return;
-    }
-    setPhase("listening");
-    startListening();
     return () => {
+      cancelAnimationFrame(raf);
       stopListening();
     };
   }, [startListening, stopListening]);

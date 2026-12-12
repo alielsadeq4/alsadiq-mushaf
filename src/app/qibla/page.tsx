@@ -78,24 +78,28 @@ export default function QiblaPage() {
   const [insecure, setInsecure] = useState(false);
 
   // الموقع المحفوظ أولًا، وإلا أول مدينة — وحارس السياق غير الآمن
+  // (setState داخل ردّ rAF وليس في جسم الأثر المتزامن)
   useEffect(() => {
-    setInsecure(window.isSecureContext === false);
-    let initial: SavedLocation | null = null;
-    try {
-      const raw = localStorage.getItem(LOCATION_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as SavedLocation;
-        if (parsed && typeof parsed.lat === "number" && typeof parsed.lng === "number") {
-          initial = { lat: parsed.lat, lng: parsed.lng, name: parsed.name || "موقعي الحالي" };
+    const raf = requestAnimationFrame(() => {
+      setInsecure(window.isSecureContext === false);
+      let initial: SavedLocation | null = null;
+      try {
+        const raw = localStorage.getItem(LOCATION_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as SavedLocation;
+          if (parsed && typeof parsed.lat === "number" && typeof parsed.lng === "number") {
+            initial = { lat: parsed.lat, lng: parsed.lng, name: parsed.name || "موقعي الحالي" };
+          }
         }
+      } catch {
+        /* ignore */
       }
-    } catch {
-      /* ignore */
-    }
-    if (!initial && CITIES.length > 0) {
-      initial = { lat: CITIES[0].lat, lng: CITIES[0].lng, name: CITIES[0].name };
-    }
-    if (initial) setLocation(initial);
+      if (!initial && CITIES.length > 0) {
+        initial = { lat: CITIES[0].lat, lng: CITIES[0].lng, name: CITIES[0].name };
+      }
+      if (initial) setLocation(initial);
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const stats = useMemo(() => {

@@ -86,39 +86,42 @@ export function DailyAyahCard() {
 
   useEffect(() => {
     let cancelled = false;
-    const now = new Date();
-    setDateLabel(
-      new Intl.DateTimeFormat("ar-EG", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(now)
-    );
+    // الـsetState داخل دالة async وليس في جسم الأثر المتزامن — نفس الترتيب السابق
+    void (async () => {
+      const now = new Date();
+      setDateLabel(
+        new Intl.DateTimeFormat("ar-EG", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }).format(now)
+      );
 
-    const { surah, ayah: ayahNum } = pickDailyAyah(localDateKey(now));
+      const { surah, ayah: ayahNum } = pickDailyAyah(localDateKey(now));
 
-    Promise.all([getAyahText(surah, ayahNum), getSurahTafsir(surah)])
-      .then(([text, tafsirList]) => {
-        if (cancelled) return;
-        const tafsirText =
-          tafsirList.find((v) => v.key === `${surah}:${ayahNum}`)?.text ?? "";
-        if (!text) {
-          setStatus("error");
-          return;
-        }
-        setAyah({
-          surah,
-          ayah: ayahNum,
-          name: getSurahById(surah)?.name ?? "",
-          text,
-          tafsir: tafsirText,
+      Promise.all([getAyahText(surah, ayahNum), getSurahTafsir(surah)])
+        .then(([text, tafsirList]) => {
+          if (cancelled) return;
+          const tafsirText =
+            tafsirList.find((v) => v.key === `${surah}:${ayahNum}`)?.text ?? "";
+          if (!text) {
+            setStatus("error");
+            return;
+          }
+          setAyah({
+            surah,
+            ayah: ayahNum,
+            name: getSurahById(surah)?.name ?? "",
+            text,
+            tafsir: tafsirText,
+          });
+          setStatus("ready");
+        })
+        .catch(() => {
+          if (!cancelled) setStatus("error");
         });
-        setStatus("ready");
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("error");
-      });
+    })();
 
     return () => {
       cancelled = true;

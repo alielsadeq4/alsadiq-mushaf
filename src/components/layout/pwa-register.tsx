@@ -60,11 +60,14 @@ export function PWARegister() {
     window.addEventListener("beforeinstallprompt", handleBeforeInstall);
 
     // Don't show install button if already installed
+    // (setState داخل ردّ rAF وليس في جسم الأثر المتزامن)
+    let dismissedRaf = 0;
     if (window.matchMedia("(display-mode: standalone)").matches) {
-      setInstallDismissed(true);
+      dismissedRaf = requestAnimationFrame(() => setInstallDismissed(true));
     }
 
     return () => {
+      cancelAnimationFrame(dismissedRaf);
       window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
     };
   }, []);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Search, Settings } from "lucide-react";
@@ -25,10 +25,20 @@ import {
  * AppShell — الهيكل الأم: هيدر زجاجي + درج جوال مجموعة + شريط تبويبات ذهبي.
  * التنقل يُقرأ من src/config/navigation.ts حصريًا — لا قوائم مكررة هنا.
  */
+const noopSubscribe = () => () => {};
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  // بوابة الترطيب عبر useSyncExternalStore (نفس نمط daily-plan) — بلا setState داخل الأثر
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  // إغلاق الدرج عند تغيير المسار — يُعدَّل أثناء الرندر بنمط prev-key الشرطي
+  // (نمط React المعتمد «اضبط الحالة عند تغيّر prop») بدل useEffect متزامن.
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setDrawerOpen(false);
+  }
 
   const engine = useAudioEngineState();
   const initPlayer = usePlayerStore((s) => s.init);
@@ -37,15 +47,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const showPlayerBar = !!currentTrack;
 
   useEffect(() => {
-    setMounted(true);
     initPlayer();
     initLibrary();
   }, [initPlayer, initLibrary]);
-
-  // إغلاق الدرج عند تغيير المسار
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [pathname]);
 
   // حفظ موضع التلاوة دوريًا
   useEffect(() => {

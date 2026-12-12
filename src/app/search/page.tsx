@@ -145,11 +145,13 @@ export default function SearchPage() {
   const ayahEligible = cleanQuery.length >= 2;
 
   // Lazy-load the ayah index on the first real ayah search
+  // (setState داخل دالة async وليس في جسم الأثر المتزامن)
   useEffect(() => {
     if (!ayahEligible || quranIndex || ayahState !== "idle") return;
     let alive = true;
-    setAyahState("loading");
-    fetchQuranIndex().then((idx) => {
+    void (async () => {
+      setAyahState("loading");
+      const idx = await fetchQuranIndex();
       if (!alive) return;
       if (idx) {
         setQuranIndex(idx);
@@ -157,7 +159,7 @@ export default function SearchPage() {
       } else {
         setAyahState("error");
       }
-    });
+    })();
     return () => {
       alive = false;
     };

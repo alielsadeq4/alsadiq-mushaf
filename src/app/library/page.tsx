@@ -218,9 +218,21 @@ function LibraryContent() {
   const [storageInfo, setStorageInfo] = useState({ usage: 0, quota: 0 });
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
 
+  // قراءة جلسات الاستماع بعد التركيب — setState داخل ردّ rAF وليس في جسم الأثر
+  // المتزامن؛ refreshDownloads معرّفة قبل الأثر (وإلا فوهو وصول قبل التصريح).
+  const refreshDownloads = async () => {
+    const all = await downloadsStorage.getAll();
+    setDownloads(all);
+    const info = await downloadsStorage.estimateStorage();
+    setStorageInfo(info);
+  };
+
   useEffect(() => {
-    setSessions(sessionStorage.getAll());
-    refreshDownloads();
+    const raf = requestAnimationFrame(() => {
+      setSessions(sessionStorage.getAll());
+      void refreshDownloads();
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   useEffect(() => {
@@ -239,13 +251,6 @@ function LibraryContent() {
     });
     return unsub;
   }, []);
-
-  const refreshDownloads = async () => {
-    const all = await downloadsStorage.getAll();
-    setDownloads(all);
-    const info = await downloadsStorage.estimateStorage();
-    setStorageInfo(info);
-  };
 
   const handlePlayFavorite = async (fav: typeof favorites[0]) => {
     const track: AudioTrack = {
@@ -682,12 +687,16 @@ function GoalCard({ todaySeconds }: { todaySeconds: number }) {
   const [editing, setEditing] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem("sadik:goal");
-    if (stored) {
-      try {
-        setGoal(JSON.parse(stored));
-      } catch {}
-    }
+    // setState داخل ردّ rAF وليس في جسم الأثر المتزامن
+    const raf = requestAnimationFrame(() => {
+      const stored = localStorage.getItem("sadik:goal");
+      if (stored) {
+        try {
+          setGoal(JSON.parse(stored));
+        } catch {}
+      }
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const saveGoal = (type: string, target: number) => {

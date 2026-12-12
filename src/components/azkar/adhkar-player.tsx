@@ -129,6 +129,34 @@ export function FamilyPageHeader({
   );
 }
 
+/** زر «إعادة من البداية» — مُعرَّف خارج الرندر (static-components: لا مكونات داخل مكون) */
+function ResetButton({
+  onClick,
+  confirmReset,
+  full = true,
+}: {
+  onClick: () => void;
+  confirmReset: boolean;
+  full?: boolean;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      onClick={onClick}
+      className={cn(
+        "text-muted-foreground hover:text-foreground rounded-xl",
+        full && "w-full",
+        confirmReset &&
+          "text-destructive hover:text-destructive bg-destructive/10 hover:bg-destructive/15"
+      )}
+      aria-label={confirmReset ? "تأكيد الإعادة من البداية" : "إعادة من البداية"}
+    >
+      <RotateCcw className={cn("h-4 w-4", confirmReset && "animate-spin")} />
+      {confirmReset ? "اضغط مرة أخرى للتأكيد" : "إعادة من البداية"}
+    </Button>
+  );
+}
+
 export function AdhkarPlayer({
   adhkarSet,
   themeColor = "amber",
@@ -149,18 +177,25 @@ export function AdhkarPlayer({
   const currentItem = items[state.currentIndex];
   const isComplete = state.currentIndex >= items.length;
 
-  // Reset state when adhkar set changes
-  useEffect(() => {
+  // Reset state when adhkar set changes — يُضبط أثناء الرندر بنمط prev-key
+  // الشرطي (نمط React المعتمد «اضبط الحالة عند تغيّر prop») بدل useEffect
+  // متزامن؛ القيم الابتدائية مطابقة لقيم التصفير فلا فرق عند الجبل الأول.
+  const [prevSetId, setPrevSetId] = useState(adhkarSet.id);
+  if (prevSetId !== adhkarSet.id) {
+    setPrevSetId(adhkarSet.id);
     setState({ currentIndex: 0, currentCount: 0, isPlaying: false });
     setCompleted(new Set());
-  }, [adhkarSet.id]);
+  }
 
   // Auto-advance when count reached (if playing)
   useEffect(() => {
     if (!state.isPlaying || !currentItem) return;
     if (state.currentCount >= currentItem.count) {
-      // Mark complete
-      setCompleted((prev) => new Set(prev).add(state.currentIndex));
+      // Mark complete — داخل ردّ rAF وليس في جسم الأثر المتزامن
+      // (بلا إلغاء في التنظيف: الفهرس المتأخر بلغ عدّه فعلًا فإضافته صحيحة دائمًا)
+      requestAnimationFrame(() => {
+        setCompleted((prev) => new Set(prev).add(state.currentIndex));
+      });
       // Move to next after a brief delay
       const timer = setTimeout(() => {
         setState((prev) => ({
@@ -236,23 +271,6 @@ export function AdhkarPlayer({
   const doneCount = completed.size;
   const overallProgress = (state.currentIndex / items.length) * 100;
 
-  const ResetButton = ({ full = true }: { full?: boolean }) => (
-    <Button
-      variant="ghost"
-      onClick={requestReset}
-      className={cn(
-        "text-muted-foreground hover:text-foreground rounded-xl",
-        full && "w-full",
-        confirmReset &&
-          "text-destructive hover:text-destructive bg-destructive/10 hover:bg-destructive/15"
-      )}
-      aria-label={confirmReset ? "تأكيد الإعادة من البداية" : "إعادة من البداية"}
-    >
-      <RotateCcw className={cn("h-4 w-4", confirmReset && "animate-spin")} />
-      {confirmReset ? "اضغط مرة أخرى للتأكيد" : "إعادة من البداية"}
-    </Button>
-  );
-
   if (isComplete) {
     return (
       <GlassCard className="p-8 text-center animate-fade-in-up" style={{ animationDelay: "0ms", animationFillMode: "both" }}>
@@ -264,7 +282,7 @@ export function AdhkarPlayer({
           تقبل الله منك — تم إكمال {items.length} ذكر من {adhkarSet.title}
         </p>
         <div className="max-w-xs mx-auto">
-          <ResetButton />
+          <ResetButton onClick={requestReset} confirmReset={confirmReset} />
         </div>
       </GlassCard>
     );
@@ -503,7 +521,7 @@ export function AdhkarPlayer({
 
       {/* Reset with confirm */}
       <div className="animate-fade-in-up" style={{ animationDelay: "180ms", animationFillMode: "both" }}>
-        <ResetButton />
+        <ResetButton onClick={requestReset} confirmReset={confirmReset} />
       </div>
     </div>
   );

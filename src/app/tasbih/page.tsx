@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   CalendarDays,
   Check,
@@ -81,14 +81,22 @@ import type { CompletedTarget, DhikrCounts, DhikrItem } from "@/lib/tasbih-engin
 
 const FIRST_PRESET_ID = DEFAULT_PRESETS[0].id;
 
+const noopSubscribe = () => () => {};
+
 export default function TasbihPage() {
-  /* الحالة — تُقرأ من التخزين بعد التركيب (hydration-safe) */
-  const [mounted, setMounted] = useState(false);
-  const [customDhikr, setCustomDhikr] = useState<DhikrItem[]>([]);
-  const [selectedId, setSelectedId] = useState<string>(FIRST_PRESET_ID);
-  const [counts, setCounts] = useState<Record<string, DhikrCounts>>({});
-  const [history, setHistory] = useState<CompletedTarget[]>([]);
-  const [vibration, setVibration] = useState(true);
+  /* الحالة — مُهيّئات كسلية من التخزين (دوال tasbihStorage محمية بفحص window).
+     نفس نمط daily-plan: بوابة mounted عبر useSyncExternalStore — قبل انقلابها
+     لا يُرسم منها شيء (هيكل تحميل من الطرفين) — بلا أي setState داخل الأثر. */
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const [customDhikr, setCustomDhikr] = useState<DhikrItem[]>(() => tasbihStorage.getCustomDhikr());
+  const [selectedId, setSelectedId] = useState<string>(() => {
+    const savedSelected = tasbihStorage.getSelectedId(FIRST_PRESET_ID);
+    const all = [...DEFAULT_PRESETS, ...tasbihStorage.getCustomDhikr()];
+    return all.some((d) => d.id === savedSelected) ? savedSelected : FIRST_PRESET_ID;
+  });
+  const [counts, setCounts] = useState<Record<string, DhikrCounts>>(() => tasbihStorage.getCounts());
+  const [history, setHistory] = useState<CompletedTarget[]>(() => tasbihStorage.getCompletedTargets());
+  const [vibration, setVibration] = useState<boolean>(() => tasbihStorage.getVibration());
 
   /* مدير الأذكار المخصصة */
   const [managerOpen, setManagerOpen] = useState(false);
@@ -98,28 +106,10 @@ export default function TasbihPage() {
   const [deleteTarget, setDeleteTarget] = useState<DhikrItem | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
 
-  /* مرايا مرجعية — مصدر الحقيقة فوري للنقرات المتسارعة (لا تضيع نقرة) */
-  const countsRef = useRef<Record<string, DhikrCounts>>({});
-  const historyRef = useRef<CompletedTarget[]>([]);
-
-  useEffect(() => {
-    const custom = tasbihStorage.getCustomDhikr();
-    const savedCounts = tasbihStorage.getCounts();
-    const savedHistory = tasbihStorage.getCompletedTargets();
-    const savedVibration = tasbihStorage.getVibration();
-    const savedSelected = tasbihStorage.getSelectedId(FIRST_PRESET_ID);
-    const all = [...DEFAULT_PRESETS, ...custom];
-    const validSelected = all.some((d) => d.id === savedSelected) ? savedSelected : FIRST_PRESET_ID;
-
-    countsRef.current = savedCounts;
-    historyRef.current = savedHistory;
-    setCustomDhikr(custom);
-    setCounts(savedCounts);
-    setHistory(savedHistory);
-    setVibration(savedVibration);
-    setSelectedId(validSelected);
-    setMounted(true);
-  }, []);
+  /* مرايا مرجعية — مصدر الحقيقة فوري للنقرات المتسارعة (لا تضيع نقرة).
+     تُهيَّأ من الحالة الكسلية فتطابق قيم التخزين من أول رندر عميل. */
+  const countsRef = useRef<Record<string, DhikrCounts>>(counts);
+  const historyRef = useRef<CompletedTarget[]>(history);
 
   const allDhikr = useMemo(() => [...DEFAULT_PRESETS, ...customDhikr], [customDhikr]);
   const active = allDhikr.find((d) => d.id === selectedId) ?? DEFAULT_PRESETS[0];
@@ -148,8 +138,10 @@ export default function TasbihPage() {
     []
   );
 
-  /* نقرة العدّ — النقرة نفسها مصدر الحقيقة، فالنقرات السريعة لا تضيع */
-  const handleTap = useCallback(() => {
+  /* نقرة العدّ — النقرة نفسها مصدر الحقيقة، فالنقرات السريعة لا تضيع.
+     دالة عادية بلا useCallback: مُذكِّر React Compiler يولّد التذكير تلقائيًا،
+     والتغليف اليدوي هنا كان يمنع التجميع (preserve-manual-memoization). */
+  const handleTap = () => {
     const now = todayKey();
     const out = applyTap(countsRef.current[active.id], now, active.target);
     commitCounts({ ...countsRef.current, [active.id]: out.counts });
@@ -166,14 +158,14 @@ export default function TasbihPage() {
         description: `${formatArabicNumber(active.target)} تسبيحة — تقبّل الله منك، وأعد الدورة إن أحببت`,
       });
     }
-  }, [active, vibration, commitCounts]);
+  };
 
-  const handleUndo = useCallback(() => {
+  const handleUndo = () => {
     const now = todayKey();
     const next = applyUndo(countsRef.current[active.id], now);
     commitCounts({ ...countsRef.current, [active.id]: next });
     hapticTap();
-  }, [active, commitCounts]);
+  };
 
   const toggleVibration = useCallback((on: boolean) => {
     setVibration(on);

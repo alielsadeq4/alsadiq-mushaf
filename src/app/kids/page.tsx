@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   Play,
@@ -141,14 +141,15 @@ const WEEKLY_DHIKR: { day: string; text: string; note: string }[] = [
   { day: "السبت", text: "لا حول ولا قوة إلا بالله", note: "كنز من كنوز الجنة — متفق عليه" },
 ];
 
+const noopSubscribe = () => () => {};
+
 export default function KidsPage() {
   const reciterId = usePlayerStore((s) => s.reciterId);
   const [playingId, setPlayingId] = useState<number | null>(null);
-  const [dhikrIndex, setDhikrIndex] = useState<number | null>(null);
-
-  useEffect(() => {
-    setDhikrIndex(new Date().getDay());
-  }, []);
+  // ذكر الأسبوع يُشتق أثناء الرندر بعد الترطيب (نفس نمط daily-plan) — بلا
+  // setState داخل الأثر؛ قبل انقلاب `mounted` لا يُرسم البطاقة أصلًا.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const dhikrIndex: number | null = mounted ? new Date().getDay() : null;
 
   const handlePlay = (surahId: number) => {
     const s = getSurahById(surahId);

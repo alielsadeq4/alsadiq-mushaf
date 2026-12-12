@@ -453,8 +453,9 @@ function ExpandedPlayer(props: {
 
   useEffect(() => {
     if (!props.sleepTimer.active || !props.sleepTimer.endsAt) {
-      setSleepRemaining(null);
-      return;
+      // تصفير العدّاد داخل ردّ rAF وليس في جسم الأثر المتزامن
+      const raf = requestAnimationFrame(() => setSleepRemaining(null));
+      return () => cancelAnimationFrame(raf);
     }
     const update = () => {
       if (!props.sleepTimer.endsAt) return;

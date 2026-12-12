@@ -1,18 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { CalendarDays } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+const noopSubscribe = () => () => {};
+
 /**
  * HijriChip — التاريخ الهجري الحي في الهيدر.
- * umalqura عبر Intl المدمج — بلا أي API وبلا فروقات ترطيب (يُعرض بعد التركيب).
+ * umalqura عبر Intl المدمج — يُشتق أثناء الرندر (memo بمُعاملات ثابتة) ويُعرض
+ * فقط بعد انقلاب بوابة `mounted` (نفس نمط daily-plan) — بلا أي setState داخل الأثر.
  */
 export function HijriChip({ className }: { className?: string }) {
-  const [text, setText] = useState<string | null>(null);
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
-  useEffect(() => {
+  const text = useMemo<string | null>(() => {
     try {
       const fmt = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {
         day: "numeric",
@@ -20,13 +23,15 @@ export function HijriChip({ className }: { className?: string }) {
         year: "numeric",
         weekday: "long",
       });
-      setText(fmt.format(new Date()));
+      return fmt.format(new Date());
     } catch {
-      setText(null);
+      return null;
     }
   }, []);
 
-  if (!text) return null;
+  const visible = mounted ? text : null;
+
+  if (!visible) return null;
 
   return (
     <span
@@ -37,7 +42,7 @@ export function HijriChip({ className }: { className?: string }) {
       suppressHydrationWarning
     >
       <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-      {text}
+      {visible}
     </span>
   );
 }

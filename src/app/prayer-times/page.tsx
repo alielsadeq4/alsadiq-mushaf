@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -51,7 +51,6 @@ import {
 } from "@/lib/prayer-times";
 import type { MadhabId, MethodId, PrayerKey } from "@/lib/prayer-times";
 import {
-  PRAYER_SETTINGS_DEFAULTS,
   prayerSettingsStorage,
 } from "@/lib/storage/prayer-settings";
 import type { PrayerSettings } from "@/lib/storage/prayer-settings";
@@ -92,34 +91,29 @@ function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+const noopSubscribe = () => () => {};
+
 export default function PrayerTimesPage() {
-  const [settings, setSettings] = useState<PrayerSettings>(PRAYER_SETTINGS_DEFAULTS);
-  const [hydrated, setHydrated] = useState(false);
-  const [now, setNow] = useState<Date | null>(null);
+  // Lazy initializers: الإعدادات والوقت يُقرآن في أول رندر عميل — قبل انقلاب
+  // `hydrated` لا يُرسم منهما شيء (هيكل تحميل من الطرفين). نفس نمط daily-plan:
+  // useSyncExternalStore + مُهيّئات كسولة — بلا أي setState داخل الأثر المتزامن.
+  const [settings, setSettings] = useState<PrayerSettings>(() => prayerSettingsStorage.get());
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const [now, setNow] = useState<Date | null>(() => new Date());
   const [geoBusy, setGeoBusy] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
-  const [hijri, setHijri] = useState<HijriInfo | null>(null);
   const prevNextRef = useRef<{ name: PrayerKey; dateMs: number; key: string } | null>(null);
 
-  // التمهيد من التخزين المحلي — قبل التركيب نعرض هيكل تحميل (يمنع اختلاف التمويه)
-  useEffect(() => {
-    setSettings(prayerSettingsStorage.get());
-    setNow(new Date());
-    setHydrated(true);
-  }, []);
-
-  // نبضة الساعة — ثانية بثانية
+  // نبضة الساعة — ثانية بثانية (setState داخل ردّ المؤقّت وليس في جسم الأثر)
   useEffect(() => {
     if (!hydrated) return;
     const id = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(id);
   }, [hydrated]);
 
-  // التاريخ الهجري محليًا (Intl) — يُحدَّث عند تبدل اليوم
+  // التاريخ الهجري محليًا (Intl) — مشتق أثناء الرندر ويُحدَّث عند تبدل اليوم
   const dayKey = now ? now.toDateString() : "";
-  useEffect(() => {
-    if (hydrated) setHijri(getHijriInfo());
-  }, [dayKey, hydrated]);
+  const hijri = useMemo(() => (hydrated ? getHijriInfo() : null), [hydrated, dayKey]);
 
   const location = useMemo(() => resolveLocation(settings), [settings]);
 

@@ -1,10 +1,11 @@
 "use client";
 
 // /stats — «إنجازاتي»: لوحة تجميعية قراءة-فقط لكل إشارات التقدم المحلية.
-// تقرأ لقطة واحدة (StatsSnapshot) داخل useEffect بعد الـmount — hydration-safe:
-// السيرفر والعميل يعرضان نفس الـskeleton قبل الترطيب. لا تكتب في أي مخزن.
+// تقرأ لقطة واحدة (StatsSnapshot) بمُهيّئ كسول + بوابة mounted عبر
+// useSyncExternalStore — hydration-safe: السيرفر والعميل يعرضان نفس الـskeleton
+// قبل الترطيب. لا تكتب في أي مخزن.
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   BookMarked,
@@ -41,6 +42,7 @@ import {
 const numberFmt = new Intl.NumberFormat("ar");
 const dateFmt = new Intl.DateTimeFormat("ar", { day: "numeric", month: "long", year: "numeric" });
 const fmt = (n: number) => numberFmt.format(Math.max(0, Math.round(n)));
+const noopSubscribe = () => () => {};
 
 interface AchievementBadge {
   id: string;
@@ -116,11 +118,12 @@ function StatsSkeleton() {
 }
 
 export default function StatsPage() {
-  const [snap, setSnap] = useState<StatsSnapshot | null>(null);
-
-  useEffect(() => {
-    setSnap(buildStatsSnapshot());
-  }, []);
+  // Lazy initializer + بوابة mounted (نفس نمط daily-plan): اللقطة تُبنى في أول
+  // رندر عميل (buildStatsSnapshot محمية بفحص window)، وقبل انقلاب `mounted`
+  // لا تُرسم (هيكل تحميل من الطرفين) — بلا أي setState داخل الأثر.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const [snapshot] = useState<StatsSnapshot>(() => buildStatsSnapshot());
+  const snap = mounted ? snapshot : null;
 
   const badges = useMemo(() => (snap ? buildBadges(snap) : []), [snap]);
 

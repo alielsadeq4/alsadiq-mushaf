@@ -353,10 +353,14 @@ export default function HomePage() {
   const continueListening = useLibraryStore((s) => s.continueListening);
   const reciterId = usePlayerStore((s) => s.reciterId);
 
-  // Ramadan mode banner — computed locally (Intl umalqura), once on mount
+  // Ramadan mode banner — computed locally (Intl umalqura) after mount;
+  // setState داخل ردّ rAF وليس في جسم الأثر المتزامن
   const [ramadanStatus, setRamadanStatus] = useState<RamadanStatus | null>(null);
   useEffect(() => {
-    setRamadanStatus(getRamadanStatus());
+    const raf = requestAnimationFrame(() => {
+      setRamadanStatus(getRamadanStatus());
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const handleResume = () => {

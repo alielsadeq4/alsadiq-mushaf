@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useSyncExternalStore } from "react";
 
 type Theme = "light" | "dark" | "system";
 
@@ -12,14 +12,20 @@ interface ThemeContextValue {
 
 const THEME_KEY = "sadik:theme";
 
+const noopSubscribe = () => () => {};
+
 export function useTheme() {
   const [theme, setThemeState] = useState<Theme>("system");
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
-    const stored = localStorage.getItem(THEME_KEY) as Theme | null;
-    const initial: Theme = stored || "system";
-    setThemeState(initial);
+    // قراءة الثيم المحفوظ بعد التركيب — setState داخل ردّ rAF وليس في جسم الأثر
+    const raf = requestAnimationFrame(() => {
+      const stored = localStorage.getItem(THEME_KEY) as Theme | null;
+      const initial: Theme = stored || "system";
+      setThemeState(initial);
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const applyTheme = useCallback((t: Theme) => {
@@ -37,12 +43,19 @@ export function useTheme() {
   }, []);
 
   useEffect(() => {
-    applyTheme(theme);
-    if (theme !== "system") return;
+    // تطبيق الثيم في ردّ rAF (setState داخل ردّ وليس في جسم الأثر المتزامن)،
+    // مع إبقاء اشتراك matchMedia كما هو — نفس الترتيب والتنظيف السابقان.
+    const raf = requestAnimationFrame(() => applyTheme(theme));
+    if (theme !== "system") {
+      return () => cancelAnimationFrame(raf);
+    }
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const handler = () => applyTheme("system");
     mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
+    return () => {
+      cancelAnimationFrame(raf);
+      mq.removeEventListener("change", handler);
+    };
   }, [theme, applyTheme]);
 
   const setTheme = useCallback((t: Theme) => {
@@ -63,11 +76,8 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // بوابة الترطيب عبر useSyncExternalStore (نفس نمط daily-plan) — بلا setState داخل الأثر
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, resolvedTheme }}>

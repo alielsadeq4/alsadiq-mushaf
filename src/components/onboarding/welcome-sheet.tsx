@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { BookOpen, Compass, Headphones, Sunrise, Mic } from "lucide-react";
 import {
@@ -50,21 +50,27 @@ const QUICK_LINKS = [
   },
 ] as const;
 
+const noopSubscribe = () => () => {};
+
 export function WelcomeSheet() {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  // بوابة الترطيب عبر useSyncExternalStore (نفس نمط daily-plan) — بلا setState داخل الأثر
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [reciterId, setReciterId] = useState<string>(DEFAULT_RECITER_ID);
   const setPlayerReciterId = usePlayerStore((s) => s.setReciterId);
 
   useEffect(() => {
-    setMounted(true);
     let seen = false;
     try {
       seen = window.localStorage.getItem(ONBOARDED_KEY) === ONBOARDED_VALUE;
     } catch {
       seen = false;
     }
-    if (!seen) setOpen(true);
+    // فتح الورقة داخل ردّ rAF وليس في جسم الأثر المتزامن
+    if (!seen) {
+      const raf = requestAnimationFrame(() => setOpen(true));
+      return () => cancelAnimationFrame(raf);
+    }
   }, []);
 
   const finish = () => {

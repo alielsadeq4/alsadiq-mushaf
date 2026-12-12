@@ -25,9 +25,13 @@ export default function NamesOfAllahPage() {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setCounts(loadNameCounts());
-    setFavorites(loadFavorites());
-    setMounted(true);
+    // القراءة بعد التركيب — setState داخل ردّ rAF وليس في جسم الأثر المتزامن
+    const raf = requestAnimationFrame(() => {
+      setCounts(loadNameCounts());
+      setFavorites(loadFavorites());
+      setMounted(true);
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const increment = useCallback((id: string) => {

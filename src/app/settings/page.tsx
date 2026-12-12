@@ -166,19 +166,23 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
-    setRate(settingsStorage.getRate());
-    setAudioConfig(getAudioSourceConfig());
-    setNotifList(getAllNotifications());
-    if (typeof Notification !== "undefined") {
-      const p = Notification.permission;
-      setNotifPermission(p);
-      setNotificationsEnabled(p === "granted");
-    }
-    restartScheduler();
+    // التهيئة بعد التركيب — كل الـsetState داخل ردّ rAF وليس في جسم الأثر المتزامن
+    const raf = requestAnimationFrame(() => {
+      setRate(settingsStorage.getRate());
+      setAudioConfig(getAudioSourceConfig());
+      setNotifList(getAllNotifications());
+      if (typeof Notification !== "undefined") {
+        const p = Notification.permission;
+        setNotifPermission(p);
+        setNotificationsEnabled(p === "granted");
+      }
+      restartScheduler();
 
-    // إشعارات المواقيت — تبدأ عند الفتح إن كانت مفعّلة والإذن ممنوح (نطاق PWA: أثناء فتح التطبيق)
-    setPrayerNotify(getPrayerNotifySettings());
-    initPrayerScheduler(getPrayerLocation);
+      // إشعارات المواقيت — تبدأ عند الفتح إن كانت مفعّلة والإذن ممنوح (نطاق PWA: أثناء فتح التطبيق)
+      setPrayerNotify(getPrayerNotifySettings());
+      initPrayerScheduler(getPrayerLocation);
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const handleRateChange = (r: number) => {

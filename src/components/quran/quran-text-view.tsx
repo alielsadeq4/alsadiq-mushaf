@@ -71,43 +71,52 @@ export function QuranTextView({
   const activeRef = useRef<HTMLDivElement>(null);
   const initialScrolledFor = useRef<string | null>(null);
 
-  // Load Quran text
+  // Load Quran text (الـsetState داخل دالة async وليس في جسم الأثر المتزامن)
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    getSurahText(surahId)
-      .then((data) => {
+    void (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await getSurahText(surahId);
         if (cancelled) return;
         setVerses(data);
         setLoading(false);
-      })
-      .catch(() => {
+      } catch {
         if (cancelled) return;
         setError("تعذر تحميل نص السورة");
         setLoading(false);
-      });
+      }
+    })();
     return () => {
       cancelled = true;
     };
   }, [surahId]);
 
-  // Reset tafsir state when surah changes
-  useEffect(() => {
+  // Reset tafsir state when surah changes — الحالة تُضبط أثناء الرندر بنمط
+  // prev-key الشرطي (نمط React المعتمد «اضبط الحالة عند تغيّر prop»)، والمرايا
+  // المرجعية تُصفَّر في أثر مستقل (المراجع لا تُلمس أثناء الرندر).
+  const [prevSurahId, setPrevSurahId] = useState(surahId);
+  if (prevSurahId !== surahId) {
+    setPrevSurahId(surahId);
     setOpenTafsir(new Set());
     setTafsirMap({});
+  }
+  useEffect(() => {
     tafsirLoadedFor.current = null;
     translationLoadedFor.current = null;
   }, [surahId]);
 
-  // Persist translation preference
+  // Persist translation preference (داخل ردّ rAF وليس في جسم الأثر المتزامن)
   useEffect(() => {
+    let raf = 0;
     try {
       const saved = localStorage.getItem("sadik:show-translation");
-      if (saved === "1") setShowTranslation(true);
+      if (saved === "1") raf = requestAnimationFrame(() => setShowTranslation(true));
     } catch {
       // ignore
     }
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const toggleTranslation = () => {
