@@ -353,6 +353,28 @@
           "sizes": "192x192"
         }
       ]
+    },
+    {
+      "name": "التحصين",
+      "short_name": "التحصين",
+      "url": "/tahseen",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "المصحف الورقي",
+      "short_name": "المصحف",
+      "url": "/mushaf",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ],
   "screenshots": [],

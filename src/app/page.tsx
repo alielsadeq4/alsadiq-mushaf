@@ -5,6 +5,7 @@ import { useState, useEffect, type ComponentProps } from "react";
 import {
   BookOpen,
   Shield,
+  ShieldCheck,
   Sunrise,
   Moon,
   MoonStar,
@@ -38,6 +39,7 @@ import {
   PersonStanding,
   Calculator,
   BookHeart,
+  BookType,
   Quote,
   GraduationCap,
   CalendarDays,
@@ -56,6 +58,7 @@ import { SURAHS } from "@/data/surahs";
 import { getRamadanStatus, type RamadanStatus } from "@/lib/hijri";
 import { DailyAyahCard } from "@/components/home/daily-ayah-card";
 import { WelcomeSheet } from "@/components/onboarding/welcome-sheet";
+import { ArabesqueDivider, BismillahOrnament } from "@/components/decor/ornaments";
 
 /* ================= SDS-2 «الفخامة الهادئة» — local primitives ================= */
 
@@ -289,6 +292,20 @@ const SECTION_ITEMS = [
     icon: Trophy,
     tint: "from-amber-500 to-orange-700",
   },
+  {
+    href: "/tahseen",
+    title: "التحصين",
+    desc: "صيغ الوقاية الموثقة مع قائمة يومية وسلسلة التزام",
+    icon: ShieldCheck,
+    tint: "from-teal-700 to-teal-900",
+  },
+  {
+    href: "/mushaf",
+    title: "المصحف الورقي",
+    desc: "604 صفحات بترقيم المصحف المدني، مربوطة بختمتك",
+    icon: BookType,
+    tint: "from-burgundy to-gold",
+  },
 ];
 
 const FEATURES = [
@@ -369,7 +386,7 @@ export default function HomePage() {
   return (
     <div className="animate-fade-in-up">
       {/* ===================== HERO ===================== */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-burgundy via-burgundy to-[#4A0A12] text-primary-foreground shadow-xl shadow-burgundy/20">
+      <section className="hero-glow relative overflow-hidden rounded-2xl bg-gradient-to-br from-burgundy via-burgundy to-[#4A0A12] text-primary-foreground shadow-xl shadow-burgundy/20">
         {/* Diamond lattice overlay (pattern-diamond) */}
         <div className="absolute inset-0 pattern-arabesque opacity-30" aria-hidden="true" />
         {/* Soft gold glows */}
@@ -418,6 +435,10 @@ export default function HomePage() {
               </div>
             </div>
           </div>
+
+          <BismillahOrnament
+            className="animate-fade-in-up mx-auto mb-5 w-48 opacity-90"
+          />
 
           <h1
             className={`animate-fade-in-up text-4xl md:text-6xl font-bold tracking-tight ${TEXT_GRADIENT_GOLD}`}
@@ -673,7 +694,7 @@ export default function HomePage() {
 
       {/* ===================== SECTIONS ===================== */}
       <section id="sections" className="mt-10 scroll-mt-20">
-        <SectionTitle title="الأقسام" subtitle="خمسة وعشرون قسمًا، كل محتواها موثق بمصدره" />
+        <SectionTitle title="الأقسام" subtitle="سبعة وعشرون قسمًا، كل محتواها موثق بمصدره" />
         <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
           {SECTION_ITEMS.map((cat, idx) => {
             const Icon = cat.icon;
@@ -717,6 +738,8 @@ export default function HomePage() {
           })}
         </div>
       </section>
+
+      <ArabesqueDivider className="mx-auto mt-10 max-w-md opacity-60" />
 
       {/* ===================== QUICK SURAH ACCESS ===================== */}
       <section className="mt-10">

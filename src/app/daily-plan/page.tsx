@@ -43,6 +43,8 @@ import {
   setItemDone,
   type DailyPlanStore,
 } from "@/lib/storage/daily-plan";
+import { progressStorage } from "@/lib/storage/progress";
+import { nextKhatmahPage, toArabicIndic } from "@/lib/mushaf-pages";
 
 // الورد اليومي — one page aggregating today's plan: قرآن، أذكار، تسبيح،
 // صلاة على النبي، دعاء اليوم. All state stays on device (sadik:dailyplan:*).
@@ -97,6 +99,11 @@ export default function DailyPlanPage() {
   const [gregorianText, setGregorianText] = useState(() => formatGregorian(new Date()));
   const dateKeyRef = useRef(dateKey);
   const storageWarned = useRef(false);
+  // ورد اليوم في المصحف الورقي — أول صفحة غير مكتملة في الختمة (نفس منطق progress؛
+  // lazy initializer محمي بفحص window مثل getDailyPlanStore أعلاه)
+  const [mushafPage] = useState<number | null>(() =>
+    nextKhatmahPage(progressStorage.getKhatmahPages()),
+  );
 
   // Midnight rollover: past midnight the plan rebuilds (new dua, fresh
   // checklist) — setState runs in the interval callback, not the effect body.
@@ -293,6 +300,29 @@ export default function DailyPlanPage() {
           ) : null}
         </div>
       </Card>
+
+      {/* المصحف الورقي — بطاقة واحدة تفتح ورد اليوم في صفحته */}
+      {mounted && mushafPage ? (
+        <Card className="flex items-center gap-3 border-gold/40 bg-gold/5 p-4 animate-fade-in-up">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold/15 text-accent ring-1 ring-gold/30 dark:text-gold">
+            <BookOpen className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold">افتح ورد اليوم في المصحف الورقي</p>
+            <p className="tabular-nums text-xs text-muted-foreground">
+              الصفحة {toArabicIndic(mushafPage)} — أول صفحة غير مكتملة في ختمتك
+            </p>
+          </div>
+          <Link
+            href={`/mushaf/${mushafPage}`}
+            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-gold/40 bg-background/60 px-3 text-xs font-semibold transition-colors hover:bg-gold/10"
+            aria-label={`فتح ورد اليوم في المصحف الورقي — الصفحة ${mushafPage}`}
+          >
+            افتح
+            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </Card>
+      ) : null}
 
       {/* Checklist */}
       <section className="space-y-3" aria-label="قائمة ورد اليوم">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -96,6 +96,9 @@ interface ProgressState {
 
 /** معرفات بنود الورد اليومي الفريدة (بعض الصيغ مشتركة بين الصباح والمساء) */
 const ROUTINE_UNIQUE_IDS = Array.from(new Set(DAILY_ROUTINE.flatMap((s) => s.itemIds)));
+
+/** بوابة hydration: عرض الخادم/الترطيب → false، أول عرض عميل → true */
+const noopSubscribe = () => () => {};
 
 const SLOT_ICONS: Record<string, LucideIcon> = {
   morning: Sunrise,
@@ -194,46 +197,33 @@ function rangeLabelOf(item: TahseenItem): string {
 }
 
 export default function TahseenPage() {
-  /* الحالة — تُقرأ من التخزين بعد التركيب (hydration-safe) */
-  const [mounted, setMounted] = useState(false);
+  /* الحالة — قواميس أولية كسولة تقرأ التخزين في أول عرض عميل؛
+     قبل انقلاب mounted لا يُرسم منها شيء (هيكل تحميل من الطرفين) */
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState(TAHSEEN_CATEGORIES[0].id);
-  const [kids, setKids] = useState(false);
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const [dayKey, setDayKey] = useState("");
-  const [streak, setStreak] = useState<StreakState>({ last: "", current: 0, best: 0 });
-  const [read, setRead] = useState<Record<string, true>>({});
+  const [kids, setKids] = useState(() => loadJson<boolean>(KEY_KIDS, false));
+  const [counts, setCounts] = useState<Record<string, number>>(() => {
+    const daily = loadJson<DailyState | null>(KEY_DAILY, null);
+    const today = toDateKey(new Date());
+    return daily && daily.date === today ? daily.counts : {};
+  });
+  const [dayKey, setDayKey] = useState(() => toDateKey(new Date()));
+  const [streak, setStreak] = useState<StreakState>(() =>
+    loadJson<StreakState>(KEY_STREAK, { last: "", current: 0, best: 0 })
+  );
+  const [read, setRead] = useState<Record<string, true>>(
+    () => loadJson<ProgressState>(KEY_PROGRESS, { read: {} }).read
+  );
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
 
-  /* التحميل الأولي + انتقال منتصف الليل (ورد جديد وسلسلة محفوظة) */
+  /* انتقال منتصف الليل — ورد جديد وسلسلة محفوظة (setState داخل callback مسموح) */
   useEffect(() => {
-    const today = toDateKey(new Date());
-    const daily = loadJson<DailyState | null>(KEY_DAILY, null);
-    const validCounts = daily && daily.date === today ? daily.counts : {};
-    const savedStreak = loadJson<StreakState>(KEY_STREAK, { last: "", current: 0, best: 0 });
-    const savedKids = loadJson<boolean>(KEY_KIDS, false);
-    const savedProgress = loadJson<ProgressState>(KEY_PROGRESS, { read: {} });
-    const savedTab = loadJson<string>(KEY_TAB, TAHSEEN_CATEGORIES[0].id);
-    const validTab = TAHSEEN_CATEGORIES.some((c) => c.id === savedTab)
-      ? savedTab
-      : TAHSEEN_CATEGORIES[0].id;
-
-    setDayKey(today);
-    setCounts(validCounts);
-    setStreak(savedStreak);
-    setKids(savedKids);
-    setRead(savedProgress.read);
-    setActiveTab(validTab);
-    setMounted(true);
-
-    if (daily && daily.date !== today) saveJson(KEY_DAILY, { date: today, counts: {} });
-
     const t = setInterval(() => {
       const key = toDateKey(new Date());
       setDayKey((prev) => {
         if (key === prev) return prev;
-        saveJson(KEY_DAILY, { date: key, counts: {} });
         setCounts({});
         return key;
       });
@@ -342,15 +332,17 @@ export default function TahseenPage() {
           return (nextCounts[id] ?? 0) >= (it?.repeat ?? 1);
         });
         if (allDone) {
-          const nextStreak =
+          const current =
             streak.last === dayKey
-              ? streak
-              : {
-                  last: dayKey,
-                  current: streak.last === yesterdayKey() ? streak.current + 1 : 1,
-                  best: 0,
-                };
-          nextStreak.best = Math.max(streak.best, nextStreak.current);
+              ? streak.current
+              : streak.last === yesterdayKey()
+                ? streak.current + 1
+                : 1;
+          const nextStreak: StreakState = {
+            last: dayKey,
+            current,
+            best: Math.max(streak.best, current),
+          };
           setStreak(nextStreak);
           saveJson(KEY_STREAK, nextStreak);
           hapticSuccess();

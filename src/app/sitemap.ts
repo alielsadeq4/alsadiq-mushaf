@@ -43,6 +43,9 @@ const MAIN_ROUTES = [
   "/tajweed",
   "/moods",
   "/prayer-guide",
+  // القسمان الجديدان
+  "/tahseen",
+  "/mushaf",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

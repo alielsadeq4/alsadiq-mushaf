@@ -6,3 +6,11 @@ export const metadata: Metadata = {
   description:
     "المصحف الورقي كاملًا — 604 صفحات كالمصحف المدني بالرسم العثماني، بخط أميري وإطارات ذهبية، مربوط بورد الختمة اليومي مع استماع وتنقّل سلس.",
 };
+
+export default function MushafLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return children;
+}

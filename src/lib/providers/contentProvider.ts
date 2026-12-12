@@ -362,6 +362,8 @@ export const PLATFORM_SECTIONS: PlatformSection[] = [
   { id: "moods", path: "/moods", title: "حالتي الآن", description: "اختر ما تشعر به الآن ليرشدك إلى الأذكار والآيات المناسبة", group: "أقسام دراسية" },
   { id: "prayer-guide", path: "/prayer-guide", title: "تعليم الصلاة", description: "تعلم الوضوء والصلاة خطوة بخطوة بالأدلة", group: "أقسام دراسية" },
   { id: "zakat", path: "/zakat", title: "حاسبة الزكاة", description: "احسب زكاة المال والذهب والفضة والتجارة بدقة", group: "أدوات عملية" },
+  { id: "tahseen", path: "/tahseen", title: "التحصين", description: "صيغ الوقاية الموثقة من الكتاب والسنة مع قائمة يومية وسلسلة التزام", group: "الأذكار والدعاء" },
+  { id: "mushaf", path: "/mushaf", title: "المصحف الورقي", description: "604 صفحات بترقيم المصحف المدني مربوطة بختمتك — قراءة وتقدم صفحة بصفحة", group: "القرآن" },
 ];
 
 export function searchContent(query: string): SearchResult[] {

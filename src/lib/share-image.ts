@@ -14,8 +14,8 @@ const GOLD = "#C9A15A";
 const GOLD_LIGHT = "#E3C888";
 const CREAM = "#F5EFE6";
 const CHARCOAL = "#0E0E12";
-const BURGUNDY = "#6B0F1A";
-const GRADIENT_MID = "#8b2f3d"; // نقطة منتصف .gradient-brand
+const BURGUNDY = "#17594A";
+const GRADIENT_MID = "#2e8066"; // نقطة منتصف .gradient-brand
 const INK = "#1A1418";
 
 const W = 1080;
