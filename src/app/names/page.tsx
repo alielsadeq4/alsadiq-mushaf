@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { Sparkles, Search, RotateCcw, Plus, X, BadgeCheck } from "lucide-react";
+import { Sparkles, Search, RotateCcw, Plus, X, BadgeCheck, Heart, LayoutGrid, List } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,42 +11,29 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { NAMES_OF_ALLAH } from "@/data/names-of-allah";
 import type { NameOfAllah } from "@/types/content";
 import { cn } from "@/lib/utils";
+import { staggerStyle } from "@/lib/motion";
+import { loadNameCounts, saveNameCounts, loadFavorites, saveFavorites } from "@/lib/storage/names";
 
-const COUNTS_KEY = "sadik:names-tasbih-counts";
-
-function loadCounts(): Record<string, number> {
-  if (typeof window === "undefined") return {};
-  try {
-    return JSON.parse(localStorage.getItem(COUNTS_KEY) || "{}") as Record<string, number>;
-  } catch {
-    return {};
-  }
-}
-
-function saveCounts(counts: Record<string, number>) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(COUNTS_KEY, JSON.stringify(counts));
-  } catch (err) {
-    console.error("[names] failed to persist counts", err);
-  }
-}
+type ViewMode = "list" | "grid";
 
 export default function NamesOfAllahPage() {
   const [query, setQuery] = useState("");
+  const [view, setView] = useState<ViewMode>("grid");
   const [selected, setSelected] = useState<NameOfAllah | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [favorites, setFavorites] = useState<string[]>([]);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setCounts(loadCounts());
+    setCounts(loadNameCounts());
+    setFavorites(loadFavorites());
     setMounted(true);
   }, []);
 
   const increment = useCallback((id: string) => {
     setCounts((prev) => {
       const next = { ...prev, [id]: (prev[id] || 0) + 1 };
-      saveCounts(next);
+      saveNameCounts(next);
       return next;
     });
   }, []);
@@ -54,7 +41,15 @@ export default function NamesOfAllahPage() {
   const resetName = useCallback((id: string) => {
     setCounts((prev) => {
       const next = { ...prev, [id]: 0 };
-      saveCounts(next);
+      saveNameCounts(next);
+      return next;
+    });
+  }, []);
+
+  const toggleFavorite = useCallback((id: string) => {
+    setFavorites((prev) => {
+      const next = prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id];
+      saveFavorites(next);
       return next;
     });
   }, []);
@@ -78,6 +73,12 @@ export default function NamesOfAllahPage() {
   );
 
   const selectedCount = selected ? counts[selected.id] || 0 : 0;
+  const selectedIsFav = selected ? favorites.includes(selected.id) : false;
+
+  const renderHeart = (n: NameOfAllah, className?: string) =>
+    favorites.includes(n.id) ? (
+      <Heart className={cn("h-3.5 w-3.5 fill-current text-accent", className)} aria-hidden="true" />
+    ) : null;
 
   return (
     <div className="space-y-6 animate-fade-in-up pb-8">
@@ -149,42 +150,134 @@ export default function NamesOfAllahPage() {
         )}
       </div>
 
-      {/* Names grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-        {filtered.map((n) => {
-          const count = counts[n.id] || 0;
-          return (
-            <button
-              key={n.id}
-              onClick={() => setSelected(n)}
-              className="text-right"
-              aria-label={`اسم ${n.name}`}
-            >
-              <Card
-                className={cn(
-                  "p-4 h-full rounded-2xl hover:border-primary/40 hover:shadow-md transition-all relative overflow-hidden",
-                  count > 0 && "border-gold/50"
-                )}
-              >
-                {count > 0 && (
-                  <span className="absolute top-2 left-2 rounded-full bg-gold/20 text-[9px] font-bold text-primary px-1.5 py-0.5 tabular-nums">
-                    {count}
-                  </span>
-                )}
-                <p
-                  className="text-xl font-bold text-primary leading-tight mb-1"
-                  style={{ fontFamily: "var(--font-arabic)" }}
-                >
-                  {n.name}
-                </p>
-                <p className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2">
-                  {n.meaning}
-                </p>
-              </Card>
-            </button>
-          );
-        })}
+      {/* عرض سريع — segmented list/grid toggle */}
+      <div className="flex items-center gap-3">
+        <span className="text-xs text-muted-foreground flex-shrink-0">عرض سريع</span>
+        <div
+          role="group"
+          aria-label="طريقة عرض الأسماء"
+          className="flex flex-1 items-center gap-1 rounded-xl border border-border bg-muted p-1"
+        >
+          <button
+            type="button"
+            onClick={() => setView("list")}
+            aria-pressed={view === "list"}
+            className={cn(
+              "flex h-10 min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-all",
+              view === "list"
+                ? "bg-card text-primary shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <List className="h-4 w-4" aria-hidden="true" />
+            قائمة
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("grid")}
+            aria-pressed={view === "grid"}
+            className={cn(
+              "flex h-10 min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-all",
+              view === "grid"
+                ? "bg-card text-primary shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+            شبكة بطاقات
+          </button>
+        </div>
+        <Badge variant="secondary" className="flex-shrink-0 bg-primary/10 text-primary border border-primary/20 tabular-nums">
+          {NAMES_OF_ALLAH.length} اسمًا
+        </Badge>
       </div>
+
+      {/* Names — grid view */}
+      {view === "grid" && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          {filtered.map((n, i) => {
+            const count = counts[n.id] || 0;
+            return (
+              <button
+                key={n.id}
+                onClick={() => setSelected(n)}
+                className="text-right"
+                aria-label={`اسم ${n.name}`}
+              >
+                <Card
+                  className={cn(
+                    "p-4 h-full rounded-2xl hover:border-primary/40 hover:shadow-md transition-all relative overflow-hidden animate-pop-in",
+                    count > 0 && "border-gold/50",
+                    favorites.includes(n.id) && "border-gold/60 bg-gold/5"
+                  )}
+                  style={staggerStyle(i)}
+                >
+                  <span className="absolute top-2 left-2 flex items-center gap-1">
+                    {renderHeart(n)}
+                    {count > 0 && (
+                      <span className="rounded-full bg-gold/20 text-[9px] font-bold text-primary px-1.5 py-0.5 tabular-nums">
+                        {count}
+                      </span>
+                    )}
+                  </span>
+                  <p
+                    className="text-xl font-bold text-primary leading-tight mb-1"
+                    style={{ fontFamily: "var(--font-arabic)" }}
+                  >
+                    {n.name}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2">
+                    {n.meaning}
+                  </p>
+                </Card>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Names — list view */}
+      {view === "list" && (
+        <div className="space-y-2">
+          {filtered.map((n, i) => {
+            const count = counts[n.id] || 0;
+            return (
+              <button
+                key={n.id}
+                onClick={() => setSelected(n)}
+                className="w-full text-right"
+                aria-label={`اسم ${n.name} — ${n.meaning}`}
+              >
+                <Card
+                  className={cn(
+                    "px-4 py-3 rounded-2xl hover:border-primary/40 hover:shadow-md transition-all animate-pop-in",
+                    favorites.includes(n.id) && "border-gold/60 bg-gold/5"
+                  )}
+                  style={staggerStyle(i)}
+                >
+                  <div className="flex items-center gap-3">
+                    {renderHeart(n)}
+                    <p
+                      className="text-xl font-bold text-primary flex-shrink-0"
+                      style={{ fontFamily: "var(--font-arabic)" }}
+                    >
+                      {n.name}
+                    </p>
+                    <p className="flex-1 text-xs text-muted-foreground leading-relaxed truncate">
+                      {n.meaning}
+                    </p>
+                    {count > 0 && (
+                      <Badge variant="secondary" className="bg-gold/20 text-accent border-0 tabular-nums flex-shrink-0">
+                        {count}
+                      </Badge>
+                    )}
+                  </div>
+                </Card>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {filtered.length === 0 && (
         <Card className="p-8 text-center">
@@ -241,6 +334,26 @@ export default function NamesOfAllahPage() {
                     >
                       <RotateCcw className="h-4 w-4 ml-1" />
                       تصفير
+                    </Button>
+                    <Button
+                      onClick={() => toggleFavorite(selected.id)}
+                      variant="outline"
+                      size="sm"
+                      className="gap-1"
+                      aria-label={
+                        selectedIsFav
+                          ? `إزالة ${selected.name} من المفضلة`
+                          : `إضافة ${selected.name} إلى المفضلة`
+                      }
+                      aria-pressed={selectedIsFav}
+                    >
+                      <Heart
+                        className={cn(
+                          "h-4 w-4",
+                          selectedIsFav && "fill-current text-accent"
+                        )}
+                      />
+                      {selectedIsFav ? "في المفضلة" : "المفضلة"}
                     </Button>
                   </div>
                 </div>

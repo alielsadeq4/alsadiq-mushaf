@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Play,
@@ -10,12 +10,16 @@ import {
   ShieldCheck,
   Star,
   Info,
+  ListChecks,
+  CalendarDays,
+  Clock,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { staggerStyle } from "@/lib/motion";
 import { getSurahById } from "@/data/surahs";
 import { RECITERS } from "@/data/reciters";
 import { playSurah } from "@/lib/audio/playback";
@@ -102,9 +106,49 @@ const LEVEL_LABELS: Record<KidSurah["level"], { label: string; className: string
 
 const LEVEL_ORDER: KidSurah["level"][] = ["start", "easy", "next"];
 
+// ============================================================================
+// درس مصغّر: أركان الإسلام (خمسة) وأركان الإيمان (ستة) — النصوص المعيارية
+// ============================================================================
+const ARKAN_ISLAM: string[] = [
+  "الشهادتان: أشهد أن لا إله إلا الله وأشهد أن محمدًا رسول الله",
+  "إقام الصلاة",
+  "إيتاء الزكاة",
+  "صوم رمضان",
+  "حج البيت لمن استطاع إليه سبيلًا",
+];
+
+const ARKAN_IMAN: string[] = [
+  "الإيمان بالله",
+  "الإيمان بملائكته",
+  "الإيمان بكتبه",
+  "الإيمان برسله",
+  "الإيمان باليوم الآخر",
+  "الإيمان بالقدر خيره وشره",
+];
+
+// ============================================================================
+// دعاء اليوم للصغار — ذكر واحد قصير معروف يتبدل كل يوم من الأسبوع
+// أذكار قياسية قصيرة فقط (سبحان الله وبحمده / أستغفر الله... إلخ)
+// والدوران ترتيب تعليمي أسبوعي — لا يُنسب للسنة تبديلُ الأيام بعينها.
+// ============================================================================
+const WEEKLY_DHIKR: { day: string; text: string; note: string }[] = [
+  { day: "الأحد", text: "سبحان الله وبحمده", note: "خفيفة على اللسان ثقيلة في الميزان — رواه مسلم" },
+  { day: "الاثنين", text: "أستغفر الله وأتوب إليه", note: "كان النبي ﷺ يستغفر في اليوم أكثر من سبعين مرة — متفق عليه" },
+  { day: "الثلاثاء", text: "لا إله إلا الله", note: "أفضل الذكر لا إله إلا الله — رواه الترمذي وقال: حسن" },
+  { day: "الأربعاء", text: "الحمد لله", note: "الحمد لله تملأ الميزان — رواه مسلم" },
+  { day: "الخميس", text: "سبحان الله العظيم وبحمده", note: "من قالها مائة مرة غُفرت ذنوبه — متفق عليه" },
+  { day: "الجمعة", text: "اللهم صلِّ على محمد", note: "من صلّى عليّ صلاةً صلّى الله عليه بها عشرًا — رواه مسلم" },
+  { day: "السبت", text: "لا حول ولا قوة إلا بالله", note: "كنز من كنوز الجنة — متفق عليه" },
+];
+
 export default function KidsPage() {
   const reciterId = usePlayerStore((s) => s.reciterId);
   const [playingId, setPlayingId] = useState<number | null>(null);
+  const [dhikrIndex, setDhikrIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    setDhikrIndex(new Date().getDay());
+  }, []);
 
   const handlePlay = (surahId: number) => {
     const s = getSurahById(surahId);
@@ -153,6 +197,84 @@ export default function KidsPage() {
           </div>
         </div>
       </Card>
+
+      {/* Mini-lessons: أركان الإسلام وأركان الإيمان */}
+      <section aria-label="أركان الإسلام وأركان الإيمان">
+        <div className="flex items-center gap-2 mb-3">
+          <Badge className="rounded-full px-3 py-1 text-xs bg-primary/10 text-primary border border-primary/20">
+            درس مصغّر
+          </Badge>
+          <span className="text-xs text-muted-foreground">نتعلم أركان ديننا بلغة الأطفال</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Card
+            className="p-4 rounded-2xl border-primary/30 transition-all hover:shadow-lg"
+            style={staggerStyle(0)}
+          >
+            <div className="flex items-center gap-2 mb-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
+                <ListChecks className="h-4.5 w-4.5 text-primary" aria-hidden="true" />
+              </span>
+              <h2 className="font-bold text-primary">أركان الإسلام — خمسة</h2>
+            </div>
+            <ol className="space-y-2">
+              {ARKAN_ISLAM.map((item, i) => (
+                <li key={item} className="flex items-start gap-2 text-sm leading-relaxed">
+                  <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                    {i + 1}
+                  </span>
+                  <span className="text-foreground">{item}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+          <Card
+            className="p-4 rounded-2xl border-gold/40 bg-gold/5 transition-all hover:shadow-lg"
+            style={staggerStyle(1)}
+          >
+            <div className="flex items-center gap-2 mb-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold/20">
+                <ListChecks className="h-4.5 w-4.5 text-accent" aria-hidden="true" />
+              </span>
+              <h2 className="font-bold text-primary">أركان الإيمان — ستة</h2>
+            </div>
+            <ol className="space-y-2">
+              {ARKAN_IMAN.map((item, i) => (
+                <li key={item} className="flex items-start gap-2 text-sm leading-relaxed">
+                  <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gold text-burgundy text-[11px] font-bold tabular-nums">
+                    {i + 1}
+                  </span>
+                  <span className="text-foreground">{item}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
+      </section>
+
+      {/* دعاء اليوم للصغار — rotating short dhikr per weekday */}
+      {dhikrIndex !== null && WEEKLY_DHIKR[dhikrIndex] && (
+        <Card className="p-4 rounded-2xl border-gold/40 bg-gold/5">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold/20">
+                <CalendarDays className="h-4.5 w-4.5 text-accent" aria-hidden="true" />
+              </span>
+              <h2 className="font-bold">دعاء اليوم للصغار</h2>
+            </div>
+            <Badge variant="secondary" className="bg-gold/20 text-accent border-0">
+              {WEEKLY_DHIKR[dhikrIndex].day}
+            </Badge>
+          </div>
+          <p className="text-center text-2xl font-bold text-primary py-2" style={{ fontFamily: "var(--font-arabic)" }}>
+            {WEEKLY_DHIKR[dhikrIndex].text}
+          </p>
+          <p className="mt-1 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground text-center leading-relaxed">
+            <Clock className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+            {WEEKLY_DHIKR[dhikrIndex].note} — كرّرها مع أطفالك في الصباح والمساء
+          </p>
+        </Card>
+      )}
 
       {/* Surah cards by level */}
       {LEVEL_ORDER.map((level) => {

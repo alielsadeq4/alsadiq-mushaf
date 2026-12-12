@@ -38,6 +38,7 @@ import { playSurah } from "@/lib/audio/playback";
 import { SURAHS } from "@/data/surahs";
 import { getRamadanStatus, type RamadanStatus } from "@/lib/hijri";
 import { DailyAyahCard } from "@/components/home/daily-ayah-card";
+import { WelcomeSheet } from "@/components/onboarding/welcome-sheet";
 
 const SECTION_ITEMS = [
   {
@@ -549,6 +550,8 @@ export default function HomePage() {
           الصادق — منصة استماع إسلامية مجانية من إعداد علي محمد الصادق © 2026
         </p>
       </section>
+
+      <WelcomeSheet />
     </div>
   );
 }

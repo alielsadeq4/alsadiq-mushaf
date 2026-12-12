@@ -13,6 +13,9 @@ import {
   ChevronLeft,
   Landmark,
   PartyPopper,
+  Heart,
+  Bell,
+  Calendar,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -61,6 +64,48 @@ const LAYLATUL_QADR_DUA: DocumentedText = {
   text: "«اللهم إنك عفوٌّ تحب العفو فاعفُ عني»",
   source: "رواه الترمذي وابن ماجه — وقال الترمذي: حسن",
 };
+
+// برنامج اليوم في رمضان — إرشادي عام (التوقيتات نسبية حسب موقع الصائم)
+const DAY_PROGRAM: { icon: typeof Moon; title: string; note: string; accent?: boolean }[] = [
+  {
+    icon: Clock,
+    title: "سحور",
+    note: "قبل طلوع الفجر — «تسحّروا فإن في السحور بركة» (متفق عليه)، ولو بماء أو تمر.",
+  },
+  {
+    icon: Sunrise,
+    title: "فجر",
+    note: "صلاة الفجر في وقتها، ثم جلسة ذكر حتى الطلوع.",
+  },
+  {
+    icon: BookOpen,
+    title: "قراءة الورد",
+    note: "جزء واحد يوميًا بعد الفجر — يكتمل بها المصحف في الشهر.",
+  },
+  {
+    icon: Sunset,
+    title: "إفطار",
+    note: "عند المغرب — علی تمر أو ماء، ثم الدعاء المستأنس لحظة الإفطار.",
+  },
+  {
+    icon: Landmark,
+    title: "تراويح",
+    note: "بعد صلاة العشاء — قيام ميسّر بحسب قدرتك.",
+    accent: true,
+  },
+  {
+    icon: Moon,
+    title: "قيام ليلة",
+    note: "في العشر الأواخر تحريًا ليلة القدر — وتر قبل النوم أو قبله.",
+    accent: true,
+  },
+];
+
+const QUICK_LINKS: { href: string; label: string }[] = [
+  { href: "/duas", label: "بنك الأدعية" },
+  { href: "/adhkar", label: "الأذكار اليومية" },
+  { href: "/calendar", label: "التقويم الهجري" },
+];
 
 export default function RamadanPage() {
   const [status, setStatus] = useState<RamadanStatus | null>(null);
@@ -117,6 +162,82 @@ export default function RamadanPage() {
           )}
         </div>
       </div>
+
+      {/* برنامج اليوم في رمضان — timeline */}
+      <Card className="p-5 rounded-2xl">
+        <div className="flex items-center gap-2 mb-1">
+          <CalendarDays className="h-5 w-5 text-primary" />
+          <h2 className="font-bold">برنامج اليوم في رمضان</h2>
+        </div>
+        <p className="text-xs text-muted-foreground leading-relaxed mb-4">
+          يوم متوازن إرشادي — من السحور إلى قيام الليل — عدّل التوقيتات بحسب بلدك وجدولك.
+        </p>
+        <ol className="relative space-y-3">
+          {DAY_PROGRAM.map((step, i) => {
+            const Icon = step.icon;
+            return (
+              <li
+                key={step.title}
+                className="relative flex items-start gap-3 pr-11"
+              >
+                {/* connector line */}
+                {i < DAY_PROGRAM.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-[21px] top-11 bottom-[-12px] w-px bg-border"
+                  />
+                )}
+                <span
+                  className={cn(
+                    "absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-xl border",
+                    step.accent
+                      ? "border-gold/40 bg-gold/10 text-accent"
+                      : "border-border bg-muted/50 text-primary"
+                  )}
+                >
+                  <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+                </span>
+                <div className="flex-1 rounded-xl border border-border/70 bg-muted/20 p-3">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary tabular-nums">
+                      {i + 1}
+                    </span>
+                    <p className="text-sm font-semibold">{step.title}</p>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                    {step.note}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </Card>
+
+      {/* روابط سريعة */}
+      <Card className="p-5 rounded-2xl border-gold/40 bg-gold/5">
+        <div className="flex items-center gap-2 mb-3">
+          <Heart className="h-5 w-5 text-accent" />
+          <h2 className="font-bold">رفيق رمضان — روابط سريعة</h2>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {QUICK_LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className="group" aria-label={l.label}>
+              <Badge
+                variant="secondary"
+                className="cursor-pointer py-2 px-4 gap-1 group-hover:bg-primary/10 group-hover:text-primary transition-colors"
+              >
+                {l.label}
+                <ChevronLeft className="h-3 w-3" />
+              </Badge>
+            </Link>
+          ))}
+        </div>
+        <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <Bell className="h-3.5 w-3.5" />
+          أدعية جاهزة للسحور والإفطار، وأذكار يومية، وتواريخ هجرية دقيقة — بضغطة واحدة.
+        </p>
+      </Card>
 
       {/* Ramadan khatmah plan */}
       <Card className="p-5 rounded-2xl">
