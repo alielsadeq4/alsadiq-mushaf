@@ -14,6 +14,10 @@ import {
   CheckCircle,
   FileText,
   Share2,
+  GraduationCap,
+  Repeat,
+  Square,
+  ListMusic,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -52,8 +56,17 @@ import { usePlayerStore } from "@/stores/player";
 import { useLibraryStore } from "@/stores/library";
 import { QuranTextView } from "@/components/quran/quran-text-view";
 import { shareSurah } from "@/lib/share";
-import { GraduationCap, Repeat, Square } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+
+/** Arabic-Indic digits for ornamental numerals (visual only) */
+const AR_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+function toArabicDigits(n: number): string {
+  return String(n).replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
+}
+
+/* SDS-2: dialogs read as full-width bottom sheets on phones */
+const SHEET_ON_MOBILE =
+  "max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:right-0 max-sm:w-full max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-3xl max-sm:border-x-0 max-sm:border-b-0 max-sm:slide-in-from-bottom-6";
 
 export default function SurahDetailPage() {
   return (
@@ -65,10 +78,10 @@ export default function SurahDetailPage() {
 
 function SurahDetailSkeleton() {
   return (
-    <div className="space-y-4 animate-fade-in-up">
-      <div className="h-44 rounded-2xl bg-muted animate-pulse" />
-      <div className="h-28 rounded-2xl bg-muted/70 animate-pulse" />
-      <div className="h-64 rounded-2xl bg-muted/50 animate-pulse" />
+    <div className="space-y-4 animate-fade-in-up pb-8">
+      <div className="h-44 rounded-3xl bg-muted animate-pulse" />
+      <div className="h-28 rounded-3xl bg-muted/70 animate-pulse" />
+      <div className="h-64 rounded-3xl bg-muted/50 animate-pulse" />
     </div>
   );
 }
@@ -137,19 +150,23 @@ function SurahDetailContent() {
     }
   };
 
-  if (!surah) {
-    return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">السورة غير موجودة</p>
-        <Button asChild variant="outline" className="mt-4">
-          <Link href="/quran">العودة للقرآن</Link>
-        </Button>
-      </div>
-    );
-  }
-
-  // Build the full surah track (for display purposes)
+  // Build the full surah track (for display purposes) — قبل أي early return (قاعدة hooks)
   const surahTrack = useMemo(() => {
+    if (!surah) {
+      return {
+        id: `surah-${surahId}-${reciterId}`,
+        title: "",
+        category: "quran" as const,
+        contentType: "surah" as const,
+        reciterOrSpeaker: "",
+        audioUrl: "",
+        surahId,
+        ayahStart: 1,
+        ayahEnd: 0,
+        downloadAllowed: true,
+        verified: true,
+      };
+    }
     return {
       id: `surah-${surahId}-${reciterId}`,
       title: `سورة ${surah.name}`,
@@ -165,6 +182,17 @@ function SurahDetailContent() {
     };
   }, [surahId, reciterId, surah]);
 
+  if (!surah) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-muted-foreground">السورة غير موجودة</p>
+        <Button asChild variant="outline" className="mt-4">
+          <Link href="/quran">العودة للقرآن</Link>
+        </Button>
+      </div>
+    );
+  }
+
   const fav = isFavorite(surahTrack.id);
 
   const handlePlayRange = () => {
@@ -176,54 +204,134 @@ function SurahDetailContent() {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in-up pb-8">
+    <div className="space-y-6 animate-fade-in-up pb-28 md:pb-8">
       {/* Header */}
-      <div className="rounded-2xl bg-gradient-to-br from-primary to-accent text-primary-foreground p-6 relative overflow-hidden">
-        <div className="absolute inset-0 pattern-arabesque opacity-20" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-accent text-primary-foreground p-6 shadow-xl shadow-primary/25">
+        <div className="absolute inset-0 pattern-arabesque opacity-25" aria-hidden="true" />
+        <div
+          className="absolute -top-20 -left-20 h-52 w-52 rounded-full bg-primary-foreground/10 blur-3xl"
+          aria-hidden="true"
+        />
         <div className="relative z-10">
           <Link
             href="/quran"
-            className="inline-flex items-center gap-1 text-primary-foreground/80 hover:text-primary-foreground text-sm mb-3"
+            aria-label="العودة إلى فهرس القرآن"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-foreground/10 px-3 -ms-1 text-sm text-primary-foreground/85 transition-all hover:bg-primary-foreground/20 hover:text-primary-foreground active:scale-95"
           >
             <ArrowRight className="h-4 w-4" />
             العودة للقرآن
           </Link>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="relative h-14 w-14 flex-shrink-0">
-              <svg viewBox="0 0 48 48" className="absolute inset-0 h-full w-full text-primary-foreground/30">
-                <path d="M24 2 L46 14 L46 34 L24 46 L2 34 L2 14 Z" fill="currentColor" stroke="none" />
-              </svg>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-lg font-bold text-primary-foreground">{surah.id}</span>
+          <div className="mt-4 flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-4">
+              {/* Ornamental diamond medallion with surah number */}
+              <div className="relative h-16 w-16 flex-shrink-0 sm:h-[4.5rem] sm:w-[4.5rem]">
+                <svg
+                  viewBox="0 0 48 48"
+                  aria-hidden="true"
+                  className="absolute inset-0 h-full w-full text-gold drop-shadow"
+                >
+                  <path
+                    d="M24 2 L46 14 L46 34 L24 46 L2 34 L2 14 Z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    opacity="0.8"
+                  />
+                  <path
+                    d="M24 8 L40 17.5 L40 30.5 L24 40 L8 30.5 L8 17.5 Z"
+                    fill="currentColor"
+                    opacity="0.18"
+                  />
+                </svg>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className="text-xl font-bold text-primary-foreground">
+                    {toArabicDigits(surah.id)}
+                  </span>
+                </div>
+              </div>
+              <div className="min-w-0">
+                <h1
+                  className="quran-text text-3xl font-bold leading-snug sm:text-4xl"
+                  style={{ textShadow: "0 2px 14px rgba(0,0,0,0.28)" }}
+                >
+                  {surah.name}
+                </h1>
+                <p className="mt-1 text-sm text-primary-foreground/85">
+                  {surah.nameLatin} — {surah.nameTranslation}
+                </p>
               </div>
             </div>
-            <div>
-              <h1 className="text-3xl font-bold quran-text">{surah.name}</h1>
-              <p className="text-primary-foreground/80 text-sm">
-                {surah.nameLatin} — {surah.nameTranslation}
-              </p>
+            {/* Header actions: share + download */}
+            <div className="flex shrink-0 flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => void shareSurah(surahId)}
+                title="مشاركة رابط السورة"
+                aria-label="مشاركة رابط السورة"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-primary-foreground/15 backdrop-blur-sm transition-all hover:bg-primary-foreground/25 active:scale-90"
+              >
+                <Share2 className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleDownload}
+                disabled={downloading}
+                title={
+                  downloading
+                    ? "جاري التنزيل..."
+                    : downloaded
+                      ? "تم التنزيل"
+                      : "تنزيل السورة للعمل offline"
+                }
+                aria-label={
+                  downloading
+                    ? "جاري التنزيل..."
+                    : downloaded
+                      ? "تم التنزيل"
+                      : "تنزيل السورة للعمل offline"
+                }
+                className={cn(
+                  "inline-flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-sm transition-all active:scale-90 disabled:opacity-60",
+                  downloaded
+                    ? "bg-emerald-500/20 text-emerald-100 dark:text-emerald-300"
+                    : "bg-primary-foreground/15 hover:bg-primary-foreground/25"
+                )}
+              >
+                {downloading ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : downloaded ? (
+                  <CheckCircle className="h-5 w-5" />
+                ) : (
+                  <Download className="h-5 w-5" />
+                )}
+              </button>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 mt-3">
-            <Badge variant="secondary" className="bg-primary-foreground/20 text-primary-foreground border-0">
-              {surah.ayahCount} آية
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Badge className="rounded-full border border-primary-foreground/25 bg-primary-foreground/15 px-3 py-1 text-xs font-medium backdrop-blur-sm">
+              {toArabicDigits(surah.ayahCount)} آية
             </Badge>
-            <Badge variant="secondary" className="bg-primary-foreground/20 text-primary-foreground border-0">
+            <Badge className="rounded-full border border-primary-foreground/25 bg-primary-foreground/15 px-3 py-1 text-xs font-medium backdrop-blur-sm">
               {surah.revelationType === "meccan" ? "مكية" : "مدنية"}
             </Badge>
-            <Badge variant="secondary" className="bg-primary-foreground/20 text-primary-foreground border-0">
-              الجزء {surah.juzList.join("، ")}
+            <Badge className="rounded-full border border-primary-foreground/25 bg-primary-foreground/15 px-3 py-1 text-xs font-medium backdrop-blur-sm">
+              الجزء {surah.juzList.map((j) => toArabicDigits(j)).join("، ")}
             </Badge>
           </div>
         </div>
       </div>
 
       {/* Play full surah */}
-      <Card className="p-4">
-        <h3 className="font-semibold mb-3 text-sm">تشغيل السورة كاملة</h3>
+      <Card className="rounded-2xl border-border/70 p-4 shadow-sm sm:p-5">
+        <div className="mb-3 flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-gold/30">
+            <ListMusic className="h-4.5 w-4.5" />
+          </span>
+          <h3 className="text-sm font-bold">تشغيل السورة كاملة</h3>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={reciterId} onValueChange={setReciterId}>
-            <SelectTrigger className="w-56">
+            <SelectTrigger className="h-11 w-full rounded-xl sm:w-56">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -236,56 +344,47 @@ function SurahDetailContent() {
           </Select>
           <Button
             onClick={() => playSurah(surahId, reciterId)}
-            className="bg-primary hover:bg-primary/90"
+            className="h-11 rounded-full bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-lg shadow-primary/30 ring-1 ring-gold/50 transition-all hover:shadow-xl hover:shadow-primary/35 active:scale-95"
           >
-            <Play className="h-4 w-4 ml-2" />
+            <Play className="h-4 w-4 fill-current" />
             تشغيل السورة كاملة
           </Button>
           <Button
             variant="outline"
             onClick={() => addToQueue(surahTrack)}
+            aria-label="إضافة السورة إلى طابور الانتظار"
+            title="إضافة إلى الطابور"
+            className="h-11 rounded-full transition-all active:scale-95"
           >
-            <Plus className="h-4 w-4 ml-1" />
+            <Plus className="h-4 w-4" />
             طابور
           </Button>
           <Button
             variant="outline"
             onClick={() => toggleFavorite(surahTrack)}
-          >
-            <Heart className={`h-4 w-4 ${fav ? "fill-current text-primary" : ""}`} />
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => void shareSurah(surahId)}
-            title="مشاركة رابط السورة"
-          >
-            <Share2 className="h-4 w-4" />
-          </Button>
-          <Button
-            variant={downloaded ? "outline" : "default"}
-            onClick={handleDownload}
-            disabled={downloading}
-            className={downloaded ? "border-emerald-500 text-emerald-600" : ""}
-          >
-            {downloading ? (
-              <Loader2 className="h-4 w-4 ml-1 animate-spin" />
-            ) : downloaded ? (
-              <CheckCircle className="h-4 w-4 ml-1" />
-            ) : (
-              <Download className="h-4 w-4 ml-1" />
+            aria-label={fav ? "إزالة السورة من المفضلة" : "إضافة السورة إلى المفضلة"}
+            className={cn(
+              "h-11 w-11 rounded-full p-0 transition-all active:scale-90",
+              fav && "border-gold/50 bg-gold/10"
             )}
-            {downloading ? "جاري التنزيل..." : downloaded ? "تم التنزيل" : "تنزيل للعمل offline"}
+          >
+            <Heart className={cn("h-4 w-4", fav && "fill-current text-primary")} />
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground mt-3">
-          سيتم بناء قائمة انتظار من {surah.ayahCount} آية وتشغيلها بالترتيب تلقائيًا.
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          سيتم بناء قائمة انتظار من {toArabicDigits(surah.ayahCount)} آية وتشغيلها بالترتيب تلقائيًا.
         </p>
       </Card>
 
       {/* Play ayah range */}
-      <Card className="p-4">
-        <h3 className="font-semibold mb-3 text-sm">تشغيل مدى محدد من الآيات</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+      <Card className="rounded-2xl border-border/70 p-4 shadow-sm sm:p-5">
+        <div className="mb-3 flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-gold/30">
+            <Play className="h-4.5 w-4.5" />
+          </span>
+          <h3 className="text-sm font-bold">تشغيل مدى محدد من الآيات</h3>
+        </div>
+        <div className="grid grid-cols-2 gap-3 items-end sm:grid-cols-4">
           <div>
             <Label htmlFor="from-ayah" className="text-xs">من آية</Label>
             <Input
@@ -295,6 +394,7 @@ function SurahDetailContent() {
               max={surah.ayahCount}
               value={fromAyah}
               onChange={(e) => setFromAyah(Math.max(1, Math.min(surah.ayahCount, parseInt(e.target.value) || 1)))}
+              className="mt-1.5 h-11 rounded-xl bg-background/70 text-center"
             />
           </div>
           <div>
@@ -306,34 +406,35 @@ function SurahDetailContent() {
               max={surah.ayahCount}
               value={toAyah}
               onChange={(e) => setToAyah(Math.max(1, Math.min(surah.ayahCount, parseInt(e.target.value) || 1)))}
+              className="mt-1.5 h-11 rounded-xl bg-background/70 text-center"
             />
           </div>
           <div className="col-span-2 sm:col-span-2">
             <Button
               onClick={handlePlayRange}
-              className="w-full bg-primary hover:bg-primary/90"
+              className="h-11 w-full rounded-full bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-lg shadow-primary/30 ring-1 ring-gold/50 transition-all hover:shadow-xl hover:shadow-primary/35 active:scale-[0.98]"
             >
-              <Play className="h-4 w-4 ml-2" />
-              تشغيل المدى ({Math.abs(toAyah - fromAyah) + 1} آية)
+              <Play className="h-4 w-4 fill-current" />
+              تشغيل المدى ({toArabicDigits(Math.abs(toAyah - fromAyah) + 1)} آية)
             </Button>
           </div>
         </div>
       </Card>
 
       {/* Memorization (Hifdh) mode */}
-      <Card className="p-4">
+      <Card className="rounded-2xl border-gold/25 p-4 shadow-sm sm:p-5">
         <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-gold/15 p-2.5 flex-shrink-0">
-            <GraduationCap className="h-5 w-5 text-accent" />
+          <div className="flex-shrink-0 rounded-2xl bg-gold/15 p-2.5 ring-1 ring-gold/30">
+            <GraduationCap className="h-5 w-5 text-accent dark:text-gold" />
           </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-sm">وضع التسميع والحفظ</h3>
-            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-bold">وضع التسميع والحفظ</h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               كرّر آية أو مدى آيات عددًا محددًا مع فاصل صمت بين التكرارات — يعينك على
               الحفظ والتدبر. سيتقدم الصوت تلقائيًا للآية التالية بعد اكتمال العدد.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button size="sm" onClick={() => {
+              <Button size="sm" className="rounded-full transition-all active:scale-95" onClick={() => {
                 // Reset to sensible defaults for this surah
                 setMemoFromAyah(1);
                 setMemoToAyah(Math.min(1, surah.ayahCount));
@@ -341,23 +442,23 @@ function SurahDetailContent() {
                 setMemoPauseSec(0);
                 setMemoOpen(true);
               }}>
-                <GraduationCap className="h-4 w-4 ml-1" />
+                <GraduationCap className="h-4 w-4" />
                 ابدأ وضع التسميع
               </Button>
               {memo.enabled && (
                 <>
-                  <Badge variant="secondary" className="bg-primary/10 text-primary gap-1">
+                  <Badge className="gap-1 rounded-full bg-gold/15 text-accent ring-1 ring-gold/30 dark:text-gold">
                     <Repeat className="h-3 w-3" />
-                    مفعّل — {memo.currentCount + 1} / {memo.targetCount}
-                    {memo.pauseMs > 0 && ` • وقفة ${Math.round(memo.pauseMs / 1000)}ث`}
+                    مفعّل — {toArabicDigits(memo.currentCount + 1)} / {toArabicDigits(memo.targetCount)}
+                    {memo.pauseMs > 0 && ` • وقفة ${toArabicDigits(Math.round(memo.pauseMs / 1000))}ث`}
                   </Badge>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => stopMemorization()}
-                    className="text-destructive hover:text-destructive"
+                    className="rounded-full text-destructive transition-all hover:text-destructive active:scale-95"
                   >
-                    <Square className="h-3.5 w-3.5 ml-1" />
+                    <Square className="h-3.5 w-3.5" />
                     إيقاف الوضع
                   </Button>
                 </>
@@ -369,17 +470,27 @@ function SurahDetailContent() {
 
       {/* Memorization dialog */}
       <Dialog open={memoOpen} onOpenChange={setMemoOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <GraduationCap className="h-5 w-5 text-accent" />
-              إعدادات وضع التسميع
-            </DialogTitle>
-            <DialogDescription>
-              اختر مدى الآيات وعدد التكرارات والوقفة بينها. سيبدأ التشغيل فور تأكيدك.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid grid-cols-2 gap-3 py-2">
+        <DialogContent
+          className={cn(
+            "gap-0 overflow-hidden rounded-2xl border-border/70 p-0 sm:max-w-md",
+            SHEET_ON_MOBILE
+          )}
+        >
+          <div className="relative border-b border-border/60 bg-gradient-to-bl from-primary/8 via-transparent to-gold/10 py-4 pl-5 pr-14">
+            <div className="absolute inset-0 pattern-arabesque opacity-20" aria-hidden="true" />
+            <DialogHeader className="relative text-right">
+              <DialogTitle className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold/15 text-accent ring-1 ring-gold/30 dark:text-gold">
+                  <GraduationCap className="h-4.5 w-4.5" />
+                </span>
+                إعدادات وضع التسميع
+              </DialogTitle>
+              <DialogDescription className="mt-1 text-xs leading-relaxed">
+                اختر مدى الآيات وعدد التكرارات والوقفة بينها. سيبدأ التشغيل فور تأكيدك.
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+          <div className="grid grid-cols-2 gap-3 px-5 py-4">
             <div>
               <Label htmlFor="memo-from" className="text-xs">من آية</Label>
               <Input
@@ -391,6 +502,7 @@ function SurahDetailContent() {
                 onChange={(e) =>
                   setMemoFromAyah(Math.max(1, Math.min(surah.ayahCount, parseInt(e.target.value) || 1)))
                 }
+                className="mt-1.5 h-11 rounded-xl bg-background/70 text-center"
               />
             </div>
             <div>
@@ -404,6 +516,7 @@ function SurahDetailContent() {
                 onChange={(e) =>
                   setMemoToAyah(Math.max(1, Math.min(surah.ayahCount, parseInt(e.target.value) || 1)))
                 }
+                className="mt-1.5 h-11 rounded-xl bg-background/70 text-center"
               />
             </div>
             <div>
@@ -417,6 +530,7 @@ function SurahDetailContent() {
                 onChange={(e) =>
                   setMemoRepeats(Math.max(1, Math.min(100, parseInt(e.target.value) || 1)))
                 }
+                className="mt-1.5 h-11 rounded-xl bg-background/70 text-center"
               />
             </div>
             <div>
@@ -430,22 +544,27 @@ function SurahDetailContent() {
                 onChange={(e) =>
                   setMemoPauseSec(Math.max(0, Math.min(60, parseInt(e.target.value) || 0)))
                 }
+                className="mt-1.5 h-11 rounded-xl bg-background/70 text-center"
               />
             </div>
           </div>
 
-          <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground leading-relaxed">
-            <p className="font-semibold text-foreground mb-1">ملاحظات:</p>
+          <div className="mx-5 mb-4 rounded-xl border border-border/60 bg-muted/40 p-3.5 text-xs leading-relaxed text-muted-foreground">
+            <p className="mb-1 font-semibold text-foreground">ملاحظات:</p>
             <ul className="list-disc list-inside space-y-1">
               <li>القارئ الحالي: {RECITERS.find((r) => r.id === reciterId)?.arabicName || "—"}</li>
-              <li>إذا كان "من = إلى" سيتم تكرار آية واحدة فقط.</li>
+              <li>إذا كان &quot;من = إلى&quot; سيتم تكرار آية واحدة فقط.</li>
               <li>وقفة 0 = إعادة فورية دون صمت. جرب 2-3 ثوانٍ للحفظ.</li>
               <li>يمكنك إيقاف الوضع من هنا أو من شارة التسميع في المشغل.</li>
             </ul>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-2">
-            <Button variant="outline" onClick={() => setMemoOpen(false)}>
+          <DialogFooter className="gap-2 border-t border-border/60 bg-muted/30 px-5 py-4 sm:gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setMemoOpen(false)}
+              className="rounded-full transition-all active:scale-95"
+            >
               إلغاء
             </Button>
             <Button
@@ -459,9 +578,9 @@ function SurahDetailContent() {
                 }
                 setMemoOpen(false);
               }}
-              className="bg-primary hover:bg-primary/90"
+              className="rounded-full bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-lg shadow-primary/30 ring-1 ring-gold/50 transition-all hover:shadow-xl hover:shadow-primary/35 active:scale-95"
             >
-              <GraduationCap className="h-4 w-4 ml-1" />
+              <GraduationCap className="h-4 w-4" />
               ابدأ التسميع
             </Button>
           </DialogFooter>
@@ -469,28 +588,38 @@ function SurahDetailContent() {
       </Dialog>
 
       {/* Ayahs list */}
-      <Card className="p-4">
-        <h3 className="font-semibold mb-3 text-sm">الآيات ({surah.ayahCount})</h3>
-        <p className="text-xs text-muted-foreground mb-3">
+      <Card className="rounded-2xl border-border/70 p-4 shadow-sm sm:p-5">
+        <h3 className="mb-1 text-sm font-bold">الآيات ({toArabicDigits(surah.ayahCount)})</h3>
+        <p className="mb-3 text-xs text-muted-foreground">
           اضغط على أي آية لتشغيلها من هذه الآية إلى نهاية السورة
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-96 overflow-y-auto">
-          {Array.from({ length: surah.ayahCount }, (_, i) => i + 1).map((ayahNum) => {
+        <div className="grid max-h-96 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: surah.ayahCount }, (_, i) => i + 1).map((ayahNum, idx) => {
             const track = buildAyahTrack(surahId, ayahNum, reciterId);
             if (!track) return null;
             return (
               <button
                 key={ayahNum}
                 onClick={() => playAyahRange(surahId, ayahNum, surah.ayahCount, reciterId)}
-                className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/50 transition-colors text-right group"
+                aria-label={`تشغيل من الآية ${ayahNum} إلى نهاية السورة`}
+                className="group flex animate-fade-in-up items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-1.5 text-right transition-all hover:border-gold/30 hover:bg-muted/50 active:scale-[0.98]"
+                style={{
+                  animationDelay: `${Math.min(idx * 20, 200)}ms`,
+                  animationFillMode: "both",
+                }}
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-bold flex-shrink-0">
-                  {ayahNum}
+                <span className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center">
+                  <svg viewBox="0 0 36 36" aria-hidden="true" className="absolute inset-0 h-full w-full text-gold/60 transition-colors group-hover:text-gold">
+                    <circle cx="18" cy="18" r="16.5" fill="none" stroke="currentColor" strokeWidth="1.25" />
+                  </svg>
+                  <span className="text-[11px] font-bold text-foreground/80">
+                    {toArabicDigits(ayahNum)}
+                  </span>
                 </span>
-                <span className="text-xs text-muted-foreground truncate flex-1">
-                  آية {ayahNum}
+                <span className="flex-1 truncate text-xs text-muted-foreground">
+                  آية {toArabicDigits(ayahNum)}
                 </span>
-                <Play className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                <Play className="h-3.5 w-3.5 -translate-x-1 text-gold opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
               </button>
             );
           })}
@@ -498,14 +627,16 @@ function SurahDetailContent() {
       </Card>
 
       {/* Quran text with audio sync */}
-      <Card className="p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <FileText className="h-4 w-4 text-primary" />
-          <h3 className="font-semibold text-sm">
+      <Card className="rounded-2xl border-border/70 p-4 shadow-sm sm:p-5">
+        <div className="mb-3 flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold/15 text-accent ring-1 ring-gold/30 dark:text-gold">
+            <FileText className="h-4.5 w-4.5" />
+          </span>
+          <h3 className="text-sm font-bold">
             نص السورة {currentPlayingAyah > 0 && `(الآية ${currentPlayingAyah} قيد التلاوة)`}
           </h3>
         </div>
-        <p className="text-xs text-muted-foreground mb-3">
+        <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
           نص المصحف عثماني متزامن مع الصوت — تُميَّز الآية الجاري تلاوتها تلقائيًا وتُتبع أثناء التشغيل
         </p>
         <QuranTextView
@@ -520,9 +651,9 @@ function SurahDetailContent() {
       {/* Navigation */}
       <div className="flex items-center justify-between gap-2">
         {surahId > 1 ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/quran/${surahId - 1}`}>
-              <ArrowRight className="h-4 w-4 ml-1" />
+          <Button asChild variant="outline" size="sm" className="h-11 rounded-full px-4 transition-all active:scale-95">
+            <Link href={`/quran/${surahId - 1}`} aria-label="الانتقال إلى السورة السابقة">
+              <ArrowRight className="h-4 w-4" />
               السورة السابقة
             </Link>
           </Button>
@@ -530,10 +661,10 @@ function SurahDetailContent() {
           <span />
         )}
         {surahId < 114 ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/quran/${surahId + 1}`}>
+          <Button asChild variant="outline" size="sm" className="h-11 rounded-full px-4 transition-all active:scale-95">
+            <Link href={`/quran/${surahId + 1}`} aria-label="الانتقال إلى السورة التالية">
               السورة التالية
-              <ArrowLeft className="h-4 w-4 mr-1" />
+              <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
         ) : (

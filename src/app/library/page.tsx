@@ -35,7 +35,9 @@ import {
   HardDrive,
   Loader2,
   CheckCircle,
-  AlertCircle,
+  Sun,
+  CalendarDays,
+  CalendarRange,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -65,6 +67,134 @@ export default function LibraryPage() {
     <Suspense fallback={<div className="py-12 text-center text-muted-foreground">جارٍ التحميل...</div>}>
       <LibraryContent />
     </Suspense>
+  );
+}
+
+// ===== SDS-2 shared visual primitives (page-local) =====
+
+/** GlassCard — glass surface with a soft brand-tinted lift on hover. */
+function GlassCard({
+  children,
+  className,
+  delay,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  return (
+    <Card
+      className={cn(
+        "rounded-2xl border-border/60 bg-card/80 shadow-sm backdrop-blur-sm transition-all duration-300",
+        "hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5",
+        typeof delay === "number" && delay > 0 && "animate-fade-in-up",
+        className
+      )}
+      style={
+        typeof delay === "number" && delay > 0
+          ? { animationDelay: `${Math.min(delay, 5) * 50}ms`, animationFillMode: "both" }
+          : undefined
+      }
+    >
+      {children}
+    </Card>
+  );
+}
+
+/** StatChip — compact numeric summary tile. */
+function StatChip({
+  icon: Icon,
+  label,
+  value,
+  delay = 0,
+}: {
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>;
+  label: string;
+  value: string;
+  delay?: number;
+}) {
+  return (
+    <div
+      className="animate-fade-in-up flex flex-col items-center gap-1.5 rounded-2xl border border-border/60 bg-muted/30 px-2 py-3 text-center"
+      style={{ animationDelay: `${Math.min(delay, 5) * 50}ms`, animationFillMode: "both" }}
+    >
+      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <Icon className="h-4 w-4" aria-hidden />
+      </span>
+      <p className="text-base font-bold leading-none tabular-nums">{value}</p>
+      <p className="text-[11px] text-muted-foreground">{label}</p>
+    </div>
+  );
+}
+
+/** ProgressRing — circular progress with the brand gold→burgundy gradient. */
+function ProgressRing({
+  percent,
+  size = 76,
+  stroke = 7,
+  children,
+}: {
+  percent: number;
+  size?: number;
+  stroke?: number;
+  children?: React.ReactNode;
+}) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(100, percent));
+  return (
+    <div
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+      role="img"
+      aria-label={`التقدم ${Math.round(clamped)} بالمئة`}
+    >
+      <svg width={size} height={size} className="-rotate-90" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--border)" strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="url(#sds-ring-grad)"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c - (clamped / 100) * c}
+          className="transition-[stroke-dashoffset] duration-500"
+        />
+        <defs>
+          <linearGradient id="sds-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="var(--gold)" />
+            <stop offset="100%" stopColor="var(--burgundy)" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">{children}</div>
+    </div>
+  );
+}
+
+/** TypeBadge — category badge with a brand-tinted style per content type. */
+const CATEGORY_BADGE_STYLES: Record<string, string> = {
+  quran: "border-primary/25 bg-primary/10 text-primary",
+  ruqyah: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  "morning-azkar": "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  "evening-azkar": "border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
+  salawat: "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+};
+
+function TypeBadge({ category }: { category: Category }) {
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "shrink-0 rounded-full border px-2 text-[10px] font-medium",
+        CATEGORY_BADGE_STYLES[category] || "border-border bg-muted/40 text-muted-foreground"
+      )}
+    >
+      {categoryLabel(category)}
+    </Badge>
   );
 }
 
@@ -175,18 +305,20 @@ function LibraryContent() {
     })
     .reduce((sum, s) => sum + s.totalSeconds, 0);
 
+  const storagePercent = storageInfo.quota > 0 ? Math.min(100, (storageInfo.usage / storageInfo.quota) * 100) : 0;
+
   return (
-    <div className="space-y-6 animate-fade-in-up pb-8">
+    <div className="animate-fade-in-up space-y-6 pb-8">
       {/* Header */}
-      <div className="rounded-2xl bg-gradient-to-br from-primary to-accent text-primary-foreground p-6 relative overflow-hidden">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-accent p-6 text-primary-foreground shadow-lg shadow-primary/15">
         <div className="absolute inset-0 pattern-arabesque opacity-20" />
         <div className="relative z-10">
-          <Badge variant="secondary" className="bg-primary-foreground/20 text-primary-foreground border-0 mb-2">
-            <Library className="h-3 w-3 ml-1" />
+          <Badge variant="secondary" className="mb-2 border-0 bg-primary-foreground/20 text-primary-foreground">
+            <Library className="ml-1 h-3 w-3" />
             مكتبتي
           </Badge>
-          <h1 className="text-3xl font-bold mb-2">مكتبتي</h1>
-          <p className="text-primary-foreground/80 text-sm">
+          <h1 className="mb-2 text-3xl font-bold">مكتبتي</h1>
+          <p className="text-sm text-primary-foreground/80">
             مفضلاتك، تنزيلاتك، قائمة الانتظار، وسجل استماعك
           </p>
         </div>
@@ -194,13 +326,13 @@ function LibraryContent() {
 
       {/* Continue listening */}
       {continueListening && (
-        <Card className="p-4">
-          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-            <Clock className="h-4 w-4 text-primary" />
+        <GlassCard className="p-4">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+            <Clock className="h-4 w-4 text-primary" aria-hidden />
             متابعة الاستماع
           </h3>
           <button
-            className="w-full text-right flex items-center gap-3 hover:bg-muted/30 rounded-lg p-2 -m-2 transition-colors"
+            className="flex w-full items-center gap-3 rounded-xl p-2 text-right transition-all hover:bg-muted/40 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => {
               const track: AudioTrack = {
                 id: continueListening.trackId,
@@ -222,114 +354,110 @@ function LibraryContent() {
                 }
               }, 500);
             }}
+            aria-label={`متابعة الاستماع: ${continueListening.title}`}
           >
-            <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0">
-              <Play className="h-5 w-5 text-primary-foreground fill-current" />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent shadow-md shadow-primary/20">
+              <Play className="h-5 w-5 fill-current text-primary-foreground" />
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm truncate">{continueListening.title}</p>
-              <p className="text-xs text-muted-foreground truncate">{continueListening.reciterOrSpeaker}</p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{continueListening.title}</p>
+              <p className="truncate text-xs text-muted-foreground">{continueListening.reciterOrSpeaker}</p>
             </div>
           </button>
-        </Card>
+        </GlassCard>
       )}
-
-      {/* Stats summary */}
-      <Card className="p-4">
-        <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-primary" />
-          إحصائيات الاستماع
-        </h3>
-        <div className="grid grid-cols-3 gap-3">
-          <div className="text-center">
-            <p className="text-xs text-muted-foreground">اليوم</p>
-            <p className="text-lg font-bold tabular-nums">{formatMin(todaySeconds)}</p>
-          </div>
-          <div className="text-center border-x border-border">
-            <p className="text-xs text-muted-foreground">الأسبوع</p>
-            <p className="text-lg font-bold tabular-nums">{formatMin(weekSeconds)}</p>
-          </div>
-          <div className="text-center">
-            <p className="text-xs text-muted-foreground">الشهر</p>
-            <p className="text-lg font-bold tabular-nums">{formatMin(monthSeconds)}</p>
-          </div>
-        </div>
-      </Card>
-
-      {/* Listening goal */}
-      <GoalCard todaySeconds={todaySeconds} />
 
       {/* Tabs */}
       <Tabs defaultValue={initialTab} className="w-full">
-        <TabsList className="grid grid-cols-4 w-full">
-          <TabsTrigger value="favorites" className="text-xs sm:text-sm">
-            <Heart className="h-4 w-4 sm:ml-1" />
+        <TabsList className="grid h-12 w-full grid-cols-5 gap-1 rounded-2xl border border-border/60 bg-muted/50 p-1">
+          <TabsTrigger
+            value="favorites"
+            className="rounded-xl text-xs data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"
+            aria-label="المفضلة"
+          >
+            <Heart className="h-4 w-4" />
             <span className="hidden sm:inline">المفضلة</span>
           </TabsTrigger>
-          <TabsTrigger value="queue" className="text-xs sm:text-sm">
-            <ListMusic className="h-4 w-4 sm:ml-1" />
+          <TabsTrigger
+            value="queue"
+            className="rounded-xl text-xs data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"
+            aria-label="الطابور"
+          >
+            <ListMusic className="h-4 w-4" />
             <span className="hidden sm:inline">الطابور</span>
           </TabsTrigger>
-          <TabsTrigger value="downloads" className="text-xs sm:text-sm">
-            <Download className="h-4 w-4 sm:ml-1" />
+          <TabsTrigger
+            value="downloads"
+            className="rounded-xl text-xs data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"
+            aria-label="التنزيلات"
+          >
+            <Download className="h-4 w-4" />
             <span className="hidden sm:inline">التنزيلات</span>
             {downloads.length > 0 && (
-              <Badge variant="secondary" className="ml-1 text-[9px] h-4 min-w-4 px-1">
+              <Badge variant="secondary" className="ml-1 h-4 min-w-4 rounded-full px-1 text-[9px]">
                 {downloads.length}
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="history" className="text-xs sm:text-sm">
-            <History className="h-4 w-4 sm:ml-1" />
+          <TabsTrigger
+            value="history"
+            className="rounded-xl text-xs data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"
+            aria-label="السجل"
+          >
+            <History className="h-4 w-4" />
             <span className="hidden sm:inline">السجل</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="stats"
+            className="rounded-xl text-xs data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"
+            aria-label="الإحصائيات"
+          >
+            <TrendingUp className="h-4 w-4" />
+            <span className="hidden sm:inline">الإحصائيات</span>
           </TabsTrigger>
         </TabsList>
 
         {/* Favorites tab */}
-        <TabsContent value="favorites" className="space-y-2">
+        <TabsContent value="favorites" className="space-y-2 pt-3">
           {favorites.length === 0 ? (
             <EmptyState icon={Heart} title="لا توجد مفضلات" desc="أضف عناصر للمفضلة من زر القلب" />
           ) : (
-            favorites.map((fav) => {
+            favorites.map((fav, i) => {
               const isDownloaded = downloads.some((d) => d.trackId === fav.trackId);
               return (
-                <Card key={fav.id} className="p-3 hover:shadow-md transition-shadow">
-                  <div className="flex items-center gap-3">
+                <GlassCard key={fav.id} className="p-3" delay={i}>
+                  <div className="flex items-center gap-2 sm:gap-3">
                     <button
-                      className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent shadow-sm transition-all hover:shadow-md hover:shadow-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
                       onClick={() => handlePlayFavorite(fav)}
-                      aria-label="تشغيل"
+                      aria-label={`تشغيل ${fav.title}`}
                     >
-                      <Play className="h-5 w-5 text-primary-foreground fill-current" />
+                      <Play className="h-5 w-5 fill-current text-primary-foreground" />
                     </button>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm truncate">{fav.title}</p>
-                      <p className="text-xs text-muted-foreground truncate">{fav.reciterOrSpeaker}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{fav.title}</p>
+                      <p className="truncate text-xs text-muted-foreground">{fav.reciterOrSpeaker}</p>
                     </div>
-                    <Badge variant="outline" className="text-[10px]">
-                      {categoryLabel(fav.category)}
-                    </Badge>
-                    {isDownloaded && (
-                      <CheckCircle className="h-4 w-4 text-emerald-500" />
-                    )}
+                    <TypeBadge category={fav.category} />
+                    {isDownloaded && <CheckCircle className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden />}
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className="h-9 w-9 shrink-0 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                       onClick={() => removeFromFavorites(fav.id)}
-                      aria-label="إزالة"
+                      aria-label={`إزالة ${fav.title} من المفضلة`}
                     >
                       <X className="h-4 w-4" />
                     </Button>
                   </div>
-                </Card>
+                </GlassCard>
               );
             })
           )}
         </TabsContent>
 
         {/* Queue tab */}
-        <TabsContent value="queue" className="space-y-2">
+        <TabsContent value="queue" className="space-y-2 pt-3">
           {queue.length === 0 ? (
             <EmptyState icon={ListMusic} title="قائمة الانتظار فارغة" desc="أضف عناصر للطابور من زر +" />
           ) : (
@@ -337,13 +465,13 @@ function LibraryContent() {
               <Button
                 variant="default"
                 onClick={() => playQueue(0)}
-                className="w-full bg-primary hover:bg-primary/90"
+                className="h-11 w-full rounded-xl bg-primary text-base shadow-md shadow-primary/20 hover:bg-primary/90"
               >
-                <Play className="h-4 w-4 ml-2" />
+                <Play className="ml-2 h-4 w-4" />
                 تشغيل القائمة
               </Button>
-              <p className="text-xs text-muted-foreground flex items-center gap-1">
-                <GripVertical className="h-3 w-3" />
+              <p className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-primary/40 bg-primary/5 py-2.5 text-xs text-muted-foreground">
+                <GripVertical className="h-3.5 w-3.5 text-primary" aria-hidden />
                 اسحب العناصر لإعادة الترتيب
               </p>
               <QueueDragList
@@ -366,43 +494,45 @@ function LibraryContent() {
         </TabsContent>
 
         {/* Downloads tab */}
-        <TabsContent value="downloads" className="space-y-3">
+        <TabsContent value="downloads" className="space-y-3 pt-3">
           {/* Storage info */}
           {storageInfo.quota > 0 && (
-            <Card className="p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <HardDrive className="h-4 w-4 text-primary" />
+            <GlassCard className="p-4">
+              <div className="mb-2 flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <HardDrive className="h-4 w-4" aria-hidden />
+                </span>
                 <p className="text-sm font-medium">التخزين المستخدم</p>
+                <span className="ms-auto text-xs font-semibold tabular-nums text-muted-foreground">
+                  {Math.round(storagePercent)}٪
+                </span>
               </div>
-              <Progress
-                value={(storageInfo.usage / storageInfo.quota) * 100}
-                className="h-2 mb-1"
-              />
+              <Progress value={(storageInfo.usage / storageInfo.quota) * 100} className="mb-1 h-2" />
               <p className="text-xs text-muted-foreground">
                 {formatSize(storageInfo.usage)} من {formatSize(storageInfo.quota)} متاح
               </p>
-            </Card>
+            </GlassCard>
           )}
 
           {/* Active downloads */}
           {Object.values(progress).length > 0 && (
-            <Card className="p-4">
-              <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+            <GlassCard className="p-4">
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden />
                 قيد التنزيل
               </h3>
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {Object.values(progress).map((p) => (
                   <div key={p.trackId} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="truncate">{p.trackId}</span>
-                      <span className="text-muted-foreground">{Math.round(p.percent)}%</span>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate" dir="auto">{p.trackId}</span>
+                      <span className="shrink-0 font-semibold tabular-nums text-primary">{Math.round(p.percent)}٪</span>
                     </div>
-                    <Progress value={p.percent} className="h-1" />
+                    <Progress value={p.percent} className="h-1.5" />
                   </div>
                 ))}
               </div>
-            </Card>
+            </GlassCard>
           )}
 
           {/* Downloaded items */}
@@ -413,38 +543,36 @@ function LibraryContent() {
               desc="نزّل المحتوى المسموح به للاستماع بدون إنترنت"
             />
           ) : (
-            downloads.map((dl) => (
-              <Card key={dl.id} className="p-3 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
-                    <Download className="h-5 w-5 text-emerald-600" />
+            downloads.map((dl, i) => (
+              <GlassCard key={dl.id} className="p-3" delay={i}>
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10">
+                    <Download className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm truncate">{dl.title}</p>
-                    <p className="text-xs text-muted-foreground truncate">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{dl.title}</p>
+                    <p className="truncate text-xs text-muted-foreground">
                       {dl.reciterOrSpeaker} · {formatSize(dl.size)}
                     </p>
                   </div>
-                  <Badge variant="outline" className="text-[10px]">
-                    {categoryLabel(dl.category)}
-                  </Badge>
+                  <TypeBadge category={dl.category} />
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-destructive"
+                    className="h-9 w-9 shrink-0 rounded-lg text-destructive hover:bg-destructive/10 hover:text-destructive"
                     onClick={() => handleDeleteDownload(dl)}
-                    aria-label="حذف التنزيل"
+                    aria-label={`حذف التنزيل ${dl.title}`}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
-              </Card>
+              </GlassCard>
             ))
           )}
         </TabsContent>
 
         {/* History tab */}
-        <TabsContent value="history" className="space-y-2">
+        <TabsContent value="history" className="space-y-2 pt-3">
           {history.length === 0 ? (
             <EmptyState icon={History} title="لا يوجد سجل" desc="سيظهر هنا ما تستمع إليه" />
           ) : (
@@ -452,35 +580,55 @@ function LibraryContent() {
               <Button
                 variant="ghost"
                 onClick={clearHistory}
-                className="w-full text-destructive"
+                className="h-11 w-full rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
-                <Trash2 className="h-4 w-4 ml-2" />
+                <Trash2 className="ml-2 h-4 w-4" />
                 مسح السجل
               </Button>
-              {history.map((item) => (
-                <Card key={item.id} className="p-3 hover:shadow-md transition-shadow">
-                  <div className="flex items-center gap-3">
-                    <History className="h-5 w-5 text-muted-foreground flex-shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm truncate">{item.title}</p>
-                      <p className="text-xs text-muted-foreground truncate">
+              {history.map((item, i) => (
+                <GlassCard key={item.id} className="p-3" delay={i}>
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted/50">
+                      <History className="h-5 w-5 text-muted-foreground" aria-hidden />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{item.title}</p>
+                      <p className="truncate text-xs text-muted-foreground">
                         {item.reciterOrSpeaker} — {formatDate(item.listenedAt)} — {Math.round(item.duration)}ث
                       </p>
                     </div>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className="h-9 w-9 shrink-0 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                       onClick={() => removeFromHistory(item.id)}
-                      aria-label="إزالة"
+                      aria-label={`إزالة ${item.title} من السجل`}
                     >
                       <X className="h-4 w-4" />
                     </Button>
                   </div>
-                </Card>
+                </GlassCard>
               ))}
             </>
           )}
+        </TabsContent>
+
+        {/* Stats tab */}
+        <TabsContent value="stats" className="space-y-4 pt-3">
+          <GlassCard className="p-4">
+            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+              <TrendingUp className="h-4 w-4 text-primary" aria-hidden />
+              إحصائيات الاستماع
+            </h3>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <StatChip icon={Sun} label="اليوم" value={formatMin(todaySeconds)} delay={0} />
+              <StatChip icon={CalendarDays} label="الأسبوع" value={formatMin(weekSeconds)} delay={1} />
+              <StatChip icon={CalendarRange} label="الشهر" value={formatMin(monthSeconds)} delay={2} />
+            </div>
+          </GlassCard>
+
+          {/* Listening goal */}
+          <GoalCard todaySeconds={todaySeconds} />
         </TabsContent>
       </Tabs>
     </div>
@@ -489,10 +637,12 @@ function LibraryContent() {
 
 function EmptyState({ icon: Icon, title, desc }: { icon: any; title: string; desc: string }) {
   return (
-    <div className="flex flex-col items-center justify-center py-12 text-center">
-      <Icon className="h-12 w-12 text-muted-foreground/50 mb-3" />
-      <p className="text-muted-foreground font-medium">{title}</p>
-      <p className="text-xs text-muted-foreground/70 mt-1">{desc}</p>
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/70 py-12 text-center">
+      <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted/40">
+        <Icon className="h-7 w-7 text-muted-foreground/60" aria-hidden />
+      </span>
+      <p className="font-medium text-muted-foreground">{title}</p>
+      <p className="mt-1 text-xs text-muted-foreground/70">{desc}</p>
     </div>
   );
 }
@@ -553,10 +703,10 @@ function GoalCard({ todaySeconds }: { todaySeconds: number }) {
   const achieved = targetMinutes > 0 && todayMinutes >= targetMinutes;
 
   return (
-    <Card className="p-4">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Target className="h-4 w-4 text-primary" />
+    <GlassCard className="p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <Target className="h-4 w-4 text-primary" aria-hidden />
           هدف الاستماع اليومي
         </h3>
         {goal && !editing && (
@@ -568,18 +718,19 @@ function GoalCard({ todaySeconds }: { todaySeconds: number }) {
 
       {!goal && !editing && (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             حدد هدفًا يوميًا للتنظيم الشخصي — بدون نقاط أو مزاحمة، فقط تنظيم هادئ.
           </p>
           <div className="flex flex-wrap gap-2">
             {[10, 20, 30].map((m) => (
-              <Button key={m} variant="outline" size="sm" onClick={() => saveGoal("minutes", m)}>
+              <Button key={m} variant="outline" size="sm" className="h-10" onClick={() => saveGoal("minutes", m)}>
                 {m} دقيقة يوميًا
               </Button>
             ))}
             <Button
               variant="outline"
               size="sm"
+              className="h-10"
               onClick={() => {
                 const v = prompt("أدخل هدف الدقائق اليومية:");
                 const n = parseInt(v || "", 10);
@@ -599,6 +750,7 @@ function GoalCard({ todaySeconds }: { todaySeconds: number }) {
               key={m}
               variant={goal?.target === m ? "default" : "outline"}
               size="sm"
+              className="h-10"
               onClick={() => saveGoal("minutes", m)}
             >
               {m} دقيقة
@@ -607,12 +759,12 @@ function GoalCard({ todaySeconds }: { todaySeconds: number }) {
           <Button
             variant="ghost"
             size="sm"
+            className="h-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
             onClick={() => {
               localStorage.removeItem("sadik:goal");
               setGoal(null);
               setEditing(false);
             }}
-            className="text-destructive"
           >
             إزالة الهدف
           </Button>
@@ -620,20 +772,28 @@ function GoalCard({ todaySeconds }: { todaySeconds: number }) {
       )}
 
       {goal && !editing && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <span>
-              {achieved ? "🎉" : ""}
-              {todayMinutes} من {targetMinutes} دقيقة
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {achieved ? "أتممت هدفك اليوم" : `باقي ${Math.max(0, targetMinutes - todayMinutes)} دقيقة`}
-            </span>
+        <div className="flex items-center gap-4">
+          <ProgressRing percent={percent} size={76} stroke={7}>
+            <div className="text-center">
+              <p className="text-sm font-bold leading-none tabular-nums">{Math.round(percent)}٪</p>
+              <p className="mt-1 text-[9px] text-muted-foreground">من الهدف</p>
+            </div>
+          </ProgressRing>
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm">
+              <span>
+                {achieved ? "🎉" : ""}
+                {todayMinutes} من {targetMinutes} دقيقة
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {achieved ? "أتممت هدفك اليوم" : `باقي ${Math.max(0, targetMinutes - todayMinutes)} دقيقة`}
+              </span>
+            </div>
+            <Progress value={percent} className="h-2" />
           </div>
-          <Progress value={percent} className="h-2" />
         </div>
       )}
-    </Card>
+    </GlassCard>
   );
 }
 
@@ -713,32 +873,33 @@ function SortableQueueItem({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "p-3 transition-shadow",
-        isDragging && "shadow-xl ring-2 ring-primary/50 z-10"
+        "rounded-2xl border-border/60 bg-card/80 p-3 shadow-sm backdrop-blur-sm transition-shadow",
+        !isDragging && "hover:border-primary/30 hover:shadow-md",
+        isDragging && "z-10 scale-[1.02] bg-card shadow-xl shadow-primary/20 ring-2 ring-primary/60"
       )}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <button
-          className="flex items-center justify-center h-8 w-8 rounded hover:bg-muted cursor-grab active:cursor-grabbing flex-shrink-0 touch-none"
+          className="flex h-10 w-9 shrink-0 cursor-grab items-center justify-center rounded-lg text-muted-foreground/70 transition-colors hover:bg-primary/10 hover:text-primary active:cursor-grabbing active:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch-none"
           {...attributes}
           {...listeners}
-          aria-label="اسحب لإعادة الترتيب"
+          aria-label={`اسحب ${item.title} لإعادة الترتيب`}
         >
-          <GripVertical className="h-4 w-4 text-muted-foreground" />
+          <GripVertical className="h-4 w-4" aria-hidden />
         </button>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-bold flex-shrink-0">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary ring-1 ring-inset ring-primary/30">
           {index + 1}
         </span>
-        <div className="flex-1 min-w-0">
-          <p className="font-medium text-sm truncate">{item.title}</p>
-          <p className="text-xs text-muted-foreground truncate">{item.reciterOrSpeaker}</p>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{item.title}</p>
+          <p className="truncate text-xs text-muted-foreground">{item.reciterOrSpeaker}</p>
         </div>
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 flex-shrink-0"
+          className="h-9 w-9 shrink-0 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           onClick={onRemove}
-          aria-label="إزالة"
+          aria-label={`إزالة ${item.title} من الطابور`}
         >
           <X className="h-4 w-4" />
         </Button>

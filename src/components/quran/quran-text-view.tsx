@@ -23,6 +23,12 @@ import {
 import { shareAyah } from "@/lib/share";
 import { cn } from "@/lib/utils";
 
+/** Arabic-Indic digits for ornamental numerals (visual only) */
+const AR_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+function toArabicDigits(n: number): string {
+  return String(n).replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
+}
+
 interface QuranTextViewProps {
   surahId: number;
   currentAyah?: number;
@@ -190,10 +196,10 @@ export function QuranTextView({
   if (loading) {
     return (
       <Card className={cn("overflow-hidden", className)}>
-        <div className="max-h-[420px] overflow-hidden p-4 space-y-4" dir="rtl" aria-hidden="true">
+        <div className="max-h-[420px] overflow-hidden p-4 space-y-3" dir="rtl" aria-hidden="true">
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="flex items-start gap-3 p-3">
-              <div className="h-7 w-7 flex-shrink-0 rounded-full bg-muted animate-pulse" />
+              <div className="h-11 w-11 flex-shrink-0 rounded-full bg-muted animate-pulse ring-1 ring-gold/20" />
               <div className="flex-1 space-y-2">
                 <div
                   className="h-4 rounded bg-muted animate-pulse"
@@ -214,7 +220,7 @@ export function QuranTextView({
   if (error) {
     return (
       <Card className={cn("p-6 text-center", className)}>
-        <FileText className="h-8 w-8 text-muted-foreground/50 mx-auto mb-2" />
+        <FileText className="h-8 w-8 text-gold/50 mx-auto mb-2" />
         <p className="text-sm text-muted-foreground">{error}</p>
       </Card>
     );
@@ -230,34 +236,35 @@ export function QuranTextView({
 
   // ============ Verses ============
   return (
-    <Card className={cn("overflow-hidden", className)}>
+    <Card className={cn("overflow-hidden rounded-2xl border-border/70 shadow-sm", className)}>
       {/* Toolbar — translation toggle */}
-      <div className="flex items-center justify-between border-b border-border/60 px-3 py-2">
-        <span className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-          <FileText className="h-3.5 w-3.5" />
-          {verses.length} آية
+      <div className="flex items-center justify-between border-b border-border/60 bg-gradient-to-l from-transparent to-gold/5 px-3 py-1.5">
+        <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+          <FileText className="h-3.5 w-3.5 text-gold" />
+          {toArabicDigits(verses.length)} آية
         </span>
         <button
           type="button"
           onClick={toggleTranslation}
+          aria-pressed={showTranslation}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition-colors",
+            "inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all active:scale-95",
             showTranslation
-              ? "bg-primary/15 text-primary"
+              ? "bg-primary/15 text-primary ring-1 ring-primary/30"
               : "text-muted-foreground hover:bg-muted hover:text-foreground"
           )}
           title="إظهار معاني القرآن بالإنجليزية"
         >
-          <Languages className="h-3.5 w-3.5" />
+          <Languages className="h-4 w-4" />
           الترجمة الإنجليزية
         </button>
       </div>
       <div
         ref={containerRef}
-        className="max-h-[460px] overflow-y-auto p-3 space-y-1.5"
+        className="max-h-[460px] overflow-y-auto p-3 space-y-2"
         dir="rtl"
       >
-        {verses.map((verse) => {
+        {verses.map((verse, idx) => {
           const isActive = verse.n === currentAyah;
           const isPast = currentAyah > 0 && verse.n < currentAyah;
           const tafsirOpen = openTafsir.has(verse.n);
@@ -266,117 +273,164 @@ export function QuranTextView({
               key={verse.n}
               ref={isActive ? activeRef : undefined}
               className={cn(
-                "rounded-xl transition-all duration-300",
+                "rounded-2xl transition-all duration-300",
                 isActive
-                  ? "bg-primary/10 ring-1 ring-gold/50 shadow-sm animate-ayah-pulse"
+                  ? "bg-gradient-to-l from-primary/10 via-primary/5 to-gold/10 ring-1 ring-gold/60 shadow-sm animate-ayah-pulse"
                   : "hover:bg-muted/40",
                 tafsirOpen && !isActive && "bg-muted/30"
               )}
               id={`ayah-${surahId}-${verse.n}`}
               data-ayah-active={isActive ? verse.n : undefined}
             >
-              <div className="flex items-start gap-3 p-3">
-                <button
-                  type="button"
-                  onClick={() => onPlayAyah?.(verse.n)}
-                  title="تشغيل من هذه الآية"
-                  className={cn(
-                    "flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full text-[11px] font-bold tabular-nums transition-colors",
-                    isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground hover:bg-primary/20 hover:text-primary"
-                  )}
-                >
-                  {isActive ? <Play className="h-3.5 w-3.5 fill-current" /> : verse.n}
-                </button>
-                <p
-                  className={cn(
-                    "quran-text text-xl md:text-2xl leading-loose flex-1 text-right",
-                    isActive ? "text-primary font-medium" : "",
-                    isPast && "text-muted-foreground/70"
-                  )}
-                >
-                  {verse.text}
-                  <span className="inline-block mx-1 text-accent text-sm">۝{verse.n}</span>
-                </p>
-              </div>
-
-              {/* English translation */}
-              {showTranslation && (
-                <div className="px-10 pb-1" dir="ltr">
-                  {translationLoading && translationMap[verse.n] === undefined ? (
-                    <div className="space-y-1.5 py-1">
-                      <div className="h-3 w-11/12 rounded bg-muted animate-pulse" />
-                      <div className="h-3 w-3/4 rounded bg-muted animate-pulse" />
-                    </div>
-                  ) : translationMap[verse.n] ? (
-                    <p className="text-[13px] leading-relaxed text-muted-foreground">
-                      {translationMap[verse.n]}
-                    </p>
-                  ) : null}
-                </div>
-              )}
-
-              {/* Ayah actions */}
-              <div className="flex items-center gap-1 px-3 pb-2 -mt-1">
-                <button
-                  type="button"
-                  onClick={() => toggleTafsir(verse.n)}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] transition-colors",
-                    tafsirOpen
-                      ? "bg-primary/15 text-primary"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                >
-                  <BookOpenText className="h-3.5 w-3.5" />
-                  التفسير
-                  <ChevronDown
-                    className={cn("h-3 w-3 transition-transform", tafsirOpen && "rotate-180")}
-                  />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleShare(verse.n)}
-                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                >
-                  <Share2 className="h-3.5 w-3.5" />
-                  مشاركة
-                </button>
-              </div>
-
-              {/* Tafsir panel */}
-              {tafsirOpen && (
-                <div className="mx-3 mb-3 rounded-lg border border-border/70 bg-card/60 px-4 py-3">
-                  <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-accent">
-                    <BookOpenText className="h-3.5 w-3.5" />
-                    التفسير الميسر — الآية {verse.n}
-                  </p>
-                  {tafsirLoading && tafsirMap[verse.n] === undefined ? (
-                    <div className="space-y-2 py-1">
-                      <div className="h-3.5 w-full rounded bg-muted animate-pulse" />
-                      <div className="h-3.5 w-4/5 rounded bg-muted animate-pulse" />
-                    </div>
-                  ) : tafsirMap[verse.n] ? (
-                    <p className="text-sm leading-relaxed text-foreground/90">
-                      {tafsirMap[verse.n]}
-                    </p>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      لا يوجد تفسير متاح لهذه الآية
-                    </p>
-                  )}
-                  <p className="mt-2 border-t border-border/50 pt-1.5 text-[10px] text-muted-foreground">
-                    {TAFSIR_SOURCE}
+              {/* Stagger entrance wrapper (capped delay) */}
+              <div
+                className="animate-fade-in-up"
+                style={{
+                  animationDelay: `${Math.min(idx * 18, 180)}ms`,
+                  animationFillMode: "both",
+                }}
+              >
+                <div className="flex items-start gap-3 p-3">
+                  {/* Ornamental medallion — doubles as the play control */}
+                  <button
+                    type="button"
+                    onClick={() => onPlayAyah?.(verse.n)}
+                    title="تشغيل من هذه الآية"
+                    aria-label={
+                      isActive
+                        ? `الآية ${verse.n} قيد التلاوة — تشغيل من هذه الآية`
+                        : `تشغيل من الآية ${verse.n}`
+                    }
+                    className={cn(
+                      "group/med relative flex-shrink-0 flex h-11 w-11 items-center justify-center rounded-full transition-all hover:-translate-y-0.5 active:scale-90",
+                      isActive
+                        ? "bg-primary shadow-md shadow-gold/40"
+                        : "hover:bg-primary/10"
+                    )}
+                  >
+                    <svg
+                      viewBox="0 0 44 44"
+                      aria-hidden="true"
+                      className="absolute inset-0 h-full w-full"
+                    >
+                      <circle
+                        cx="22"
+                        cy="22"
+                        r="20.5"
+                        fill="none"
+                        strokeWidth="1.5"
+                        className={isActive ? "stroke-gold" : "stroke-gold/60 group-hover/med:stroke-gold"}
+                      />
+                      <circle
+                        cx="22"
+                        cy="22"
+                        r="15.5"
+                        fill="none"
+                        strokeWidth="0.75"
+                        className={isActive ? "stroke-gold/70" : "stroke-gold/30 group-hover/med:stroke-gold/60"}
+                      />
+                    </svg>
+                    {isActive ? (
+                      <Play className="relative h-4 w-4 fill-current text-primary-foreground" />
+                    ) : (
+                      <span className="relative text-[13px] font-bold text-foreground/85">
+                        {toArabicDigits(verse.n)}
+                      </span>
+                    )}
+                  </button>
+                  <p
+                    className={cn(
+                      "quran-text text-xl leading-loose flex-1 text-right md:text-2xl",
+                      isActive ? "text-primary font-medium" : "",
+                      isPast && "text-muted-foreground/70"
+                    )}
+                  >
+                    {verse.text}
+                    <span className="inline-block mx-1 text-sm font-bold text-gold">۝{toArabicDigits(verse.n)}</span>
                   </p>
                 </div>
-              )}
+
+                {/* English translation */}
+                {showTranslation && (
+                  <div className="pb-1 pe-4 ps-14" dir="ltr">
+                    {translationLoading && translationMap[verse.n] === undefined ? (
+                      <div className="space-y-1.5 py-1">
+                        <div className="h-3 w-11/12 rounded bg-muted animate-pulse" />
+                        <div className="h-3 w-3/4 rounded bg-muted animate-pulse" />
+                      </div>
+                    ) : translationMap[verse.n] ? (
+                      <p className="text-[13px] leading-relaxed text-muted-foreground">
+                        {translationMap[verse.n]}
+                      </p>
+                    ) : null}
+                  </div>
+                )}
+
+                {/* Ayah actions */}
+                <div className="flex items-center gap-1 px-2 pb-1.5 -mt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleTafsir(verse.n)}
+                    aria-pressed={tafsirOpen}
+                    aria-label={tafsirOpen ? `إخفاء تفسير الآية ${verse.n}` : `عرض تفسير الآية ${verse.n}`}
+                    className={cn(
+                      "inline-flex h-11 w-11 items-center justify-center rounded-full transition-all active:scale-90",
+                      tafsirOpen
+                        ? "bg-primary/15 text-primary ring-1 ring-primary/30"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    <BookOpenText className="h-4.5 w-4.5" />
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 transition-transform",
+                        tafsirOpen && "rotate-180 text-gold"
+                      )}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleShare(verse.n)}
+                    aria-label={`مشاركة الآية ${verse.n}`}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-all hover:bg-muted hover:text-foreground active:scale-90"
+                  >
+                    <Share2 className="h-4.5 w-4.5" />
+                  </button>
+                </div>
+
+                {/* Tafsir panel */}
+                {tafsirOpen && (
+                  <div className="mx-3 mb-3 rounded-xl border border-gold/25 bg-gradient-to-b from-gold/5 to-transparent px-4 py-3">
+                    <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-accent dark:text-gold">
+                      <BookOpenText className="h-3.5 w-3.5" />
+                      التفسير الميسر — الآية {toArabicDigits(verse.n)}
+                    </p>
+                    {tafsirLoading && tafsirMap[verse.n] === undefined ? (
+                      <div className="space-y-2 py-1">
+                        <div className="h-3.5 w-full rounded bg-muted animate-pulse" />
+                        <div className="h-3.5 w-4/5 rounded bg-muted animate-pulse" />
+                      </div>
+                    ) : tafsirMap[verse.n] ? (
+                      <p className="text-sm leading-relaxed text-foreground/90">
+                        {tafsirMap[verse.n]}
+                      </p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        لا يوجد تفسير متاح لهذه الآية
+                      </p>
+                    )}
+                    <p className="mt-2 border-t border-gold/20 pt-1.5 text-[10px] text-muted-foreground">
+                      {TAFSIR_SOURCE}
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           );
         })}
       </div>
       {showTranslation && (
-        <p className="border-t border-border/60 px-3 py-2 text-[10px] text-muted-foreground" dir="rtl">
+        <p className="border-t border-border/60 bg-muted/20 px-3 py-2 text-[10px] text-muted-foreground" dir="rtl">
           {TRANSLATION_SOURCE}
         </p>
       )}

@@ -25,6 +25,17 @@ const MAIN_ROUTES = [
   "/faq",
   "/privacy",
   "/sources",
+  // الأقسام العشرة الجديدة
+  "/daily-plan",
+  "/fasting",
+  "/hajj",
+  "/istikhara",
+  "/prophets",
+  "/sirah",
+  "/tajweed",
+  "/moods",
+  "/prayer-guide",
+  "/zakat",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

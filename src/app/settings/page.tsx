@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Settings as SettingsIcon, Sun, Moon, Monitor, Bell, BellRing, Clock, Target, Trash2, Info, Server, CheckCircle, AlertCircle, RefreshCw, Download, Upload } from "lucide-react";
+import { Settings as SettingsIcon, Sun, Moon, Monitor, Bell, BellRing, Info, Server, CheckCircle, AlertCircle, RefreshCw, Download, Upload, Headphones, DatabaseBackup, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,71 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 const RATES = [0.75, 1, 1.25, 1.5, 2];
+
+// ===== SDS-2 shared visual primitives (page-local) =====
+
+/** SectionTitle — themed section heading with an icon tile. */
+function SectionTitle({
+  icon: Icon,
+  title,
+  desc,
+  id,
+  delay = 0,
+}: {
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>;
+  title: string;
+  desc?: string;
+  id?: string;
+  delay?: number;
+}) {
+  return (
+    <div
+      className="animate-fade-in-up flex items-center gap-3"
+      style={{ animationDelay: `${delay * 60}ms`, animationFillMode: "both" }}
+    >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary shadow-sm">
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <h2 id={id} className="text-base font-bold leading-6">{title}</h2>
+        {desc && <p className="text-xs text-muted-foreground">{desc}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** SettingRow — consistent label + description + control row (min 44px). */
+function SettingRow({
+  icon: Icon,
+  label,
+  desc,
+  children,
+  className,
+}: {
+  icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>;
+  label: React.ReactNode;
+  desc?: React.ReactNode;
+  children?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex min-h-11 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4",
+        className
+      )}
+    >
+      <div className="flex min-w-0 items-start gap-2.5">
+        {Icon && <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
+        <div className="min-w-0">
+          <p className="text-sm font-medium leading-6">{label}</p>
+          {desc && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{desc}</p>}
+        </div>
+      </div>
+      {children && <div className="shrink-0">{children}</div>}
+    </div>
+  );
+}
 
 export default function SettingsPage() {
   const { theme, setTheme } = useThemeContext();
@@ -161,191 +226,154 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in-up pb-8">
+    <div className="animate-fade-in-up space-y-8 pb-8">
       <div>
         <Badge variant="secondary" className="mb-2">
-          <SettingsIcon className="h-3 w-3 ml-1" />
+          <SettingsIcon className="ml-1 h-3 w-3" />
           الإعدادات
         </Badge>
-        <h1 className="text-3xl font-bold mb-2">الإعدادات</h1>
-        <p className="text-muted-foreground text-sm">خصّص تجربتك في منصة الصادق</p>
+        <h1 className="mb-2 text-3xl font-bold">الإعدادات</h1>
+        <p className="text-sm text-muted-foreground">خصّص تجربتك في منصة الصادق</p>
       </div>
 
-      {/* Theme */}
-      <Card className="p-4">
-        <h3 className="font-semibold mb-3 flex items-center gap-2 text-sm">
-          <Sun className="h-4 w-4 text-primary" />
-          المظهر
-        </h3>
-        <div className="grid grid-cols-3 gap-2">
-          {[
-            { v: "light", l: "فاتح", icon: Sun },
-            { v: "dark", l: "ليلي", icon: Moon },
-            { v: "system", l: "تلقائي", icon: Monitor },
-          ].map((opt) => {
-            const Icon = opt.icon;
-            const active = theme === opt.v;
-            return (
-              <button
-                key={opt.v}
-                onClick={() => setTheme(opt.v as any)}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-2 p-3 rounded-lg border-2 transition-all",
-                  active
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary/30"
-                )}
-              >
-                <Icon className={cn("h-5 w-5", active && "text-primary")} />
-                <span className={cn("text-xs font-medium", active && "text-primary")}>{opt.l}</span>
-              </button>
-            );
-          })}
-        </div>
-      </Card>
+      {/* ===== الاستماع ===== */}
+      <section className="space-y-3" aria-labelledby="settings-listening">
+        <SectionTitle icon={Headphones} title="الاستماع" desc="المظهر والقارئ وسرعة التشغيل ومصادر الصوت" id="settings-listening" delay={0} />
 
-      {/* Quran reciter */}
-      <Card className="p-4">
-        <h3 className="font-semibold mb-3 flex items-center gap-2 text-sm">
-          <Info className="h-4 w-4 text-primary" />
-          القارئ الافتراضي
-        </h3>
-        <Select value={reciterId} onValueChange={setReciterId}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {RECITERS.map((r) => (
-              <SelectItem key={r.id} value={r.id}>
-                <div className="flex flex-col items-start">
-                  <span>{r.arabicName}</span>
-                  <span className="text-xs text-muted-foreground">{r.style}</span>
-                </div>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Card>
-
-      {/* Playback rate */}
-      <Card className="p-4">
-        <h3 className="font-semibold mb-3 flex items-center gap-2 text-sm">
-          <SettingsIcon className="h-4 w-4 text-primary" />
-          سرعة التشغيل الافتراضية
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          {RATES.map((r) => (
-            <Button
-              key={r}
-              variant={rate === r ? "default" : "outline"}
-              size="sm"
-              onClick={() => handleRateChange(r)}
-              className={cn("min-w-16", rate === r && "bg-primary")}
-            >
-              {r}x
-            </Button>
-          ))}
-        </div>
-      </Card>
-
-      {/* Audio Sources — مصادر الصوت */}
-      <Card className="p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold flex items-center gap-2 text-sm">
-            <Server className="h-4 w-4 text-primary" />
-            مصادر الصوت
+        {/* Theme */}
+        <Card className="rounded-2xl border-border/60 p-4 shadow-sm">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+            <Sun className="h-4 w-4 text-primary" aria-hidden />
+            المظهر
           </h3>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleVerifyAllReciters}
-            disabled={verifying}
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { v: "light", l: "فاتح", icon: Sun },
+              { v: "dark", l: "ليلي", icon: Moon },
+              { v: "system", l: "تلقائي", icon: Monitor },
+            ].map((opt) => {
+              const Icon = opt.icon;
+              const active = theme === opt.v;
+              return (
+                <button
+                  key={opt.v}
+                  onClick={() => setTheme(opt.v as any)}
+                  aria-pressed={active}
+                  className={cn(
+                    "flex min-h-[72px] flex-col items-center justify-center gap-2 rounded-xl border-2 p-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]",
+                    active
+                      ? "border-primary bg-primary/5 shadow-sm"
+                      : "border-border hover:border-primary/30"
+                  )}
+                >
+                  <Icon className={cn("h-5 w-5", active && "text-primary")} aria-hidden />
+                  <span className={cn("text-xs font-medium", active && "text-primary")}>{opt.l}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+
+        {/* Quran reciter */}
+        <Card className="rounded-2xl border-border/60 p-4 shadow-sm">
+          <SettingRow
+            icon={Info}
+            label="القارئ الافتراضي"
+            desc="يُستخدم عند تشغيل السور والأقسام القرآنية"
           >
-            {verifying ? (
-              <RefreshCw className="h-3.5 w-3.5 ml-1 animate-spin" />
-            ) : (
-              <CheckCircle className="h-3.5 w-3.5 ml-1" />
-            )}
-            فحص المصادر
-          </Button>
-        </div>
-
-        <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
-          المنصة تستخدم مصدرًا مجانيًا واحدًا موثوقًا (QuranicAudio.com عبر mirrors.quranicaudio.com)
-          لكل القرّاء، مع إمكانية Fallback تلقائي عند فشل التشغيل. جميع المصادر مفتوحة وبدون مفتاح API.
-        </p>
-
-        {/* Primary reciter selection */}
-        <div className="space-y-3">
-          <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1.5 block">
-              القارئ الأساسي
-            </label>
-            <Select
-              value={audioConfig.quranReciterId}
-              onValueChange={(v) => {
-                handleUpdateAudioConfig({ quranReciterId: v });
-                setReciterId(v);
-              }}
-            >
-              <SelectTrigger>
+            <Select value={reciterId} onValueChange={setReciterId}>
+              <SelectTrigger className="h-11 w-full sm:w-56">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {RECITERS.map((r) => (
                   <SelectItem key={r.id} value={r.id}>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col items-start">
                       <span>{r.arabicName}</span>
-                      {verificationResults[r.id] !== undefined && (
-                        verificationResults[r.id] ? (
-                          <CheckCircle className="h-3 w-3 text-emerald-500" />
-                        ) : (
-                          <AlertCircle className="h-3 w-3 text-destructive" />
-                        )
-                      )}
+                      <span className="text-xs text-muted-foreground">{r.style}</span>
                     </div>
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </SettingRow>
+        </Card>
 
-          {/* Fallback toggle */}
-          <div className="flex items-center justify-between pt-2 border-t border-border">
-            <div>
-              <p className="text-sm font-medium">القارئ الاحتياطي (Fallback)</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                عند فشل التشغيل من القارئ الأساسي، يُحاول المحرك القارئ الاحتياطي تلقائيًا
-              </p>
+        {/* Playback rate */}
+        <Card className="rounded-2xl border-border/60 p-4 shadow-sm">
+          <SettingRow
+            icon={SettingsIcon}
+            label="سرعة التشغيل الافتراضية"
+            desc="تُطبَّق على التلاوة عند بدء التشغيل"
+          >
+            <div className="flex flex-wrap gap-2" role="group" aria-label="اختيار سرعة التشغيل">
+              {RATES.map((r) => (
+                <Button
+                  key={r}
+                  variant={rate === r ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => handleRateChange(r)}
+                  aria-pressed={rate === r}
+                  className={cn("h-11 min-w-16 px-4 tabular-nums", rate === r && "bg-primary")}
+                >
+                  {r}x
+                </Button>
+              ))}
             </div>
-            <Switch
-              checked={audioConfig.enableFallback}
-              onCheckedChange={(v) => handleUpdateAudioConfig({ enableFallback: v })}
-            />
+          </SettingRow>
+        </Card>
+
+        {/* Audio Sources — مصادر الصوت */}
+        <Card className="rounded-2xl border-border/60 p-4 shadow-sm">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-sm font-semibold">
+              <Server className="h-4 w-4 text-primary" aria-hidden />
+              مصادر الصوت
+            </h3>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-10"
+              onClick={handleVerifyAllReciters}
+              disabled={verifying}
+            >
+              {verifying ? (
+                <RefreshCw className="ml-1 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <CheckCircle className="ml-1 h-3.5 w-3.5" />
+              )}
+              فحص المصادر
+            </Button>
           </div>
 
-          {audioConfig.enableFallback && (
-            <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">
-                القارئ الاحتياطي
-              </label>
+          <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
+            المنصة تستخدم مصدرًا مجانيًا واحدًا موثوقًا (QuranicAudio.com عبر mirrors.quranicaudio.com)
+            لكل القرّاء، مع إمكانية Fallback تلقائي عند فشل التشغيل. جميع المصادر مفتوحة وبدون مفتاح API.
+          </p>
+
+          {/* Primary reciter selection */}
+          <div className="divide-y divide-border/60">
+            <SettingRow label="القارئ الأساسي">
               <Select
-                value={audioConfig.fallbackReciterId}
-                onValueChange={(v) => handleUpdateAudioConfig({ fallbackReciterId: v })}
+                value={audioConfig.quranReciterId}
+                onValueChange={(v) => {
+                  handleUpdateAudioConfig({ quranReciterId: v });
+                  setReciterId(v);
+                }}
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-11 w-full sm:w-56">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {RECITERS.filter((r) => r.id !== audioConfig.quranReciterId).map((r) => (
+                  {RECITERS.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
                       <div className="flex items-center gap-2">
                         <span>{r.arabicName}</span>
                         {verificationResults[r.id] !== undefined && (
                           verificationResults[r.id] ? (
-                            <CheckCircle className="h-3 w-3 text-emerald-500" />
+                            <CheckCircle className="h-3 w-3 text-emerald-500" aria-hidden />
                           ) : (
-                            <AlertCircle className="h-3 w-3 text-destructive" />
+                            <AlertCircle className="h-3 w-3 text-destructive" aria-hidden />
                           )
                         )}
                       </div>
@@ -353,243 +381,301 @@ export default function SettingsPage() {
                   ))}
                 </SelectContent>
               </Select>
+            </SettingRow>
+
+            {/* Fallback toggle */}
+            <SettingRow
+              label="القارئ الاحتياطي (Fallback)"
+              desc="عند فشل التشغيل من القارئ الأساسي، يُحاول المحرك القارئ الاحتياطي تلقائيًا"
+            >
+              <div className="flex h-11 items-center">
+                <Switch
+                  checked={audioConfig.enableFallback}
+                  onCheckedChange={(v) => handleUpdateAudioConfig({ enableFallback: v })}
+                  aria-label="تفعيل القارئ الاحتياطي"
+                />
+              </div>
+            </SettingRow>
+
+            {audioConfig.enableFallback && (
+              <SettingRow label="القارئ الاحتياطي">
+                <Select
+                  value={audioConfig.fallbackReciterId}
+                  onValueChange={(v) => handleUpdateAudioConfig({ fallbackReciterId: v })}
+                >
+                  <SelectTrigger className="h-11 w-full sm:w-56">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {RECITERS.filter((r) => r.id !== audioConfig.quranReciterId).map((r) => (
+                      <SelectItem key={r.id} value={r.id}>
+                        <div className="flex items-center gap-2">
+                          <span>{r.arabicName}</span>
+                          {verificationResults[r.id] !== undefined && (
+                            verificationResults[r.id] ? (
+                              <CheckCircle className="h-3 w-3 text-emerald-500" aria-hidden />
+                            ) : (
+                              <AlertCircle className="h-3 w-3 text-destructive" aria-hidden />
+                            )
+                          )}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </SettingRow>
+            )}
+          </div>
+
+          {/* Verification results */}
+          {Object.keys(verificationResults).length > 0 && (
+            <div className="mt-4 border-t border-border/60 pt-4">
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                نتائج الفحص:
+              </p>
+              <div className="grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto">
+                {RECITERS.map((r) => {
+                  const status = verificationResults[r.id];
+                  return (
+                    <div
+                      key={r.id}
+                      className="flex items-center gap-2 rounded-lg bg-muted/40 p-1.5 text-xs"
+                    >
+                      {status === undefined ? (
+                        <RefreshCw className="h-3 w-3 animate-spin text-muted-foreground" aria-hidden />
+                      ) : status ? (
+                        <CheckCircle className="h-3 w-3 text-emerald-500" aria-hidden />
+                      ) : (
+                        <AlertCircle className="h-3 w-3 text-destructive" aria-hidden />
+                      )}
+                      <span className="truncate">{r.arabicName}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
-        </div>
 
-        {/* Verification results */}
-        {Object.keys(verificationResults).length > 0 && (
-          <div className="mt-4 pt-4 border-t border-border">
-            <p className="text-xs font-medium text-muted-foreground mb-2">
-              نتائج الفحص:
-            </p>
-            <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
-              {RECITERS.map((r) => {
-                const status = verificationResults[r.id];
-                return (
-                  <div
-                    key={r.id}
-                    className="flex items-center gap-2 text-xs p-1.5 rounded bg-muted/40"
+          {/* Source info */}
+          <Accordion type="single" collapsible className="mt-4">
+            <AccordionItem value="source-info" className="border-0">
+              <AccordionTrigger className="text-xs text-muted-foreground hover:no-underline">
+                تفاصيل المصادر والتراخيص
+              </AccordionTrigger>
+              <AccordionContent className="space-y-2 text-xs text-muted-foreground">
+                <div>
+                  <strong className="text-foreground">المصدر الأساسي:</strong>{" "}
+                  <a
+                    href="https://mirrors.quranicaudio.com/everyayah"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
                   >
-                    {status === undefined ? (
-                      <RefreshCw className="h-3 w-3 animate-spin text-muted-foreground" />
-                    ) : status ? (
-                      <CheckCircle className="h-3 w-3 text-emerald-500" />
-                    ) : (
-                      <AlertCircle className="h-3 w-3 text-destructive" />
-                    )}
-                    <span className="truncate">{r.arabicName}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Source info */}
-        <Accordion type="single" collapsible className="mt-4">
-          <AccordionItem value="source-info" className="border-0">
-            <AccordionTrigger className="text-xs text-muted-foreground hover:no-underline">
-              تفاصيل المصادر والتراخيص
-            </AccordionTrigger>
-            <AccordionContent className="text-xs text-muted-foreground space-y-2">
-              <div>
-                <strong className="text-foreground">المصدر الأساسي:</strong>{" "}
-                <a
-                  href="https://mirrors.quranicaudio.com/everyayah"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
-                  mirrors.quranicaudio.com/everyayah
-                </a>
-              </div>
-              <div>
-                <strong className="text-foreground">نمط الـ URL:</strong>{" "}
-                <code className="bg-muted px-1.5 py-0.5 rounded text-[10px]" dir="ltr">
-                  {`{reciter_slug}/{SSS}{AAA}.mp3`}
-                </code>
-              </div>
-              <div>
-                <strong className="text-foreground">الرخصة:</strong>{" "}
-                مجاني للاستخدام غير التجاري مع الإسناد — QuranicAudio.com
-              </div>
-              <div>
-                <strong className="text-foreground">CORS:</strong>{" "}
-                مفعّل (Access-Control-Allow-Origin: *)
-              </div>
-              <div className="pt-2 border-t border-border">
-                المنصة لا تعتمد على أي مفتاح API. المصدر عام ومجاني تمامًا،
-                ولا يتطلب تسجيل دخول أو مصادقة.
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      </Card>
-
-      {/* Notifications */}
-      <Card className="p-4">
-        <h3 className="font-semibold mb-3 flex items-center gap-2 text-sm">
-          <Bell className="h-4 w-4 text-primary" />
-          الإشعارات والتذكيرات
-        </h3>
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">تفعيل الإشعارات</p>
-              <p className="text-xs text-muted-foreground">
-                لا نطلب الإذن إلا عند تفعيلك — الخصوصية أولًا
-              </p>
-            </div>
-            <Switch
-              checked={notificationsEnabled}
-              onCheckedChange={(v) => {
-                if (v) handleEnableNotifications();
-                else {
-                  setNotificationsEnabled(false);
-                  disableAllNotifications();
-                  setNotifList(getAllNotifications());
-                  toast.info("تم إيقاف كل التذكيرات");
-                }
-              }}
-            />
-          </div>
-
-          {notifPermission === "granted" && notificationsEnabled && (
-            <div className="space-y-2 pt-2 border-t border-border">
-              {notifList.map((notif) => (
-                <div
-                  key={notif.id}
-                  className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-muted/40"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Switch
-                      checked={notif.enabled}
-                      onCheckedChange={(v) => {
-                        const next = updateNotification(notif.id, { enabled: v });
-                        setNotifList([...next]);
-                        toast.success(v ? `تم تفعيل تذكير ${notif.label}` : `تم إيقاف تذكير ${notif.label}`);
-                      }}
-                      aria-label={`تفعيل ${notif.label}`}
-                    />
-                    <span className="text-sm font-medium truncate">{notif.label}</span>
-                  </div>
-                  <input
-                    type="time"
-                    value={notif.time}
-                    onChange={(e) => {
-                      const next = updateNotification(notif.id, { time: e.target.value });
-                      setNotifList([...next]);
-                    }}
-                    disabled={!notif.enabled}
-                    className="text-xs bg-background border border-input rounded px-2 py-1.5 disabled:opacity-50"
-                    aria-label={`وقت ${notif.label}`}
-                  />
+                    mirrors.quranicaudio.com/everyayah
+                  </a>
                 </div>
-              ))}
-              <p className="text-[10px] text-muted-foreground leading-relaxed">
-                تعمل التذكيرات أثناء فتح التطبيق (أو كتطبيق مثبّت PWA).
-                عند وصول الوقت، انقر الإشعار للانتقال للقسم مباشرة.
+                <div>
+                  <strong className="text-foreground">نمط الـ URL:</strong>{" "}
+                  <code className="rounded bg-muted px-1.5 py-0.5 text-[10px]" dir="ltr">
+                    {`{reciter_slug}/{SSS}{AAA}.mp3`}
+                  </code>
+                </div>
+                <div>
+                  <strong className="text-foreground">الرخصة:</strong>{" "}
+                  مجاني للاستخدام غير التجاري مع الإسناد — QuranicAudio.com
+                </div>
+                <div>
+                  <strong className="text-foreground">CORS:</strong>{" "}
+                  مفعّل (Access-Control-Allow-Origin: *)
+                </div>
+                <div className="border-t border-border/60 pt-2">
+                  المنصة لا تعتمد على أي مفتاح API. المصدر عام ومجاني تمامًا،
+                  ولا يتطلب تسجيل دخول أو مصادقة.
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </Card>
+      </section>
+
+      {/* ===== الإشعارات ===== */}
+      <section className="space-y-3" aria-labelledby="settings-notifications">
+        <SectionTitle icon={Bell} title="الإشعارات" desc="تذكيرات الأذكار والتلاوة داخل جهازك" id="settings-notifications" delay={1} />
+
+        <Card className="rounded-2xl border-border/60 p-4 shadow-sm">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+            <Bell className="h-4 w-4 text-primary" aria-hidden />
+            الإشعارات والتذكيرات
+          </h3>
+          <div className="space-y-3">
+            <SettingRow
+              label="تفعيل الإشعارات"
+              desc="لا نطلب الإذن إلا عند تفعيلك — الخصوصية أولًا"
+            >
+              <div className="flex h-11 items-center">
+                <Switch
+                  checked={notificationsEnabled}
+                  onCheckedChange={(v) => {
+                    if (v) handleEnableNotifications();
+                    else {
+                      setNotificationsEnabled(false);
+                      disableAllNotifications();
+                      setNotifList(getAllNotifications());
+                      toast.info("تم إيقاف كل التذكيرات");
+                    }
+                  }}
+                  aria-label="تفعيل الإشعارات"
+                />
+              </div>
+            </SettingRow>
+
+            {notifPermission === "granted" && notificationsEnabled && (
+              <div className="space-y-2 border-t border-border/60 pt-3">
+                {notifList.map((notif) => (
+                  <div
+                    key={notif.id}
+                    className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 p-2.5"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Switch
+                        checked={notif.enabled}
+                        onCheckedChange={(v) => {
+                          const next = updateNotification(notif.id, { enabled: v });
+                          setNotifList([...next]);
+                          toast.success(v ? `تم تفعيل تذكير ${notif.label}` : `تم إيقاف تذكير ${notif.label}`);
+                        }}
+                        aria-label={`تفعيل ${notif.label}`}
+                      />
+                      <span className="truncate text-sm font-medium">{notif.label}</span>
+                    </div>
+                    <input
+                      type="time"
+                      value={notif.time}
+                      onChange={(e) => {
+                        const next = updateNotification(notif.id, { time: e.target.value });
+                        setNotifList([...next]);
+                      }}
+                      disabled={!notif.enabled}
+                      className="h-10 shrink-0 rounded-lg border border-input bg-background px-2.5 text-xs tabular-nums disabled:opacity-50"
+                      aria-label={`وقت ${notif.label}`}
+                    />
+                  </div>
+                ))}
+                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                  تعمل التذكيرات أثناء فتح التطبيق (أو كتطبيق مثبّت PWA).
+                  عند وصول الوقت، انقر الإشعار للانتقال للقسم مباشرة.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-11 w-full"
+                  onClick={async () => {
+                    const ok = await fireTestNotification();
+                    if (ok) toast.success("أرسلنا إشعارًا تجريبيًا — انظر أعلى الشاشة");
+                    else toast.error("تعذر إرسال الإشعار التجريبي");
+                  }}
+                >
+                  <BellRing className="ml-1 h-4 w-4" />
+                  أرسل إشعارًا تجريبيًا
+                </Button>
+              </div>
+            )}
+
+            {notifPermission === "denied" && (
+              <p className="rounded-lg bg-destructive/10 p-2 text-xs text-destructive">
+                تم رفض إذن الإشعارات من إعدادات المتصفح. يجب السماح بها من إعدادات الموقع.
               </p>
+            )}
+          </div>
+        </Card>
+      </section>
+
+      {/* ===== الحفظ والنسخ الاحتياطي ===== */}
+      <section className="space-y-3" aria-labelledby="settings-backup">
+        <SectionTitle icon={DatabaseBackup} title="الحفظ والنسخ الاحتياطي" desc="بياناتك على جهازك فقط — صدّرها أو امسحها" id="settings-backup" delay={2} />
+
+        <Card className="rounded-2xl border-border/60 p-4 shadow-sm">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+            <Trash2 className="h-4 w-4 text-primary" aria-hidden />
+            إدارة البيانات
+          </h3>
+          {/* Backup / restore */}
+          <div className="mb-4 rounded-2xl border border-primary/25 bg-primary/5 p-4">
+            <div className="mb-1 flex items-center gap-2">
+              <DatabaseBackup className="h-4 w-4 text-primary" aria-hidden />
+              <p className="text-xs font-semibold">نسخة احتياطية للمكتبة</p>
+            </div>
+            <p className="mb-3 text-[10px] leading-relaxed text-muted-foreground">
+              صدّر مفضلتك وسجلك وإعداداتك كملف JSON واستورده على أي جهاز آخر.
+              التنزيلات الصوتية تبقى على الجهاز الأصلي.
+            </p>
+            <div className="flex gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={async () => {
-                  const ok = await fireTestNotification();
-                  if (ok) toast.success("أرسلنا إشعارًا تجريبيًا — انظر أعلى الشاشة");
-                  else toast.error("تعذر إرسال الإشعار التجريبي");
+                className="h-11 flex-1 border-primary/30 bg-card/60"
+                onClick={() => {
+                  if (downloadBackup()) toast.success("تم تنزيل النسخة الاحتياطية");
+                  else toast.error("تعذر تنزيل النسخة الاحتياطية");
                 }}
-                className="w-full"
               >
-                <BellRing className="h-4 w-4 ml-1" />
-                أرسل إشعارًا تجريبيًا
+                <Download className="ml-1 h-4 w-4" />
+                تصدير
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-11 flex-1 border-primary/30 bg-card/60"
+                onClick={() => backupInputRef.current?.click()}
+                disabled={importing}
+              >
+                <Upload className="ml-1 h-4 w-4" />
+                {importing ? "جارٍ الاستيراد..." : "استيراد"}
               </Button>
             </div>
-          )}
-
-          {notifPermission === "denied" && (
-            <p className="text-xs text-destructive bg-destructive/10 p-2 rounded">
-              تم رفض إذن الإشعارات من إعدادات المتصفح. يجب السماح بها من إعدادات الموقع.
-            </p>
-          )}
-        </div>
-      </Card>
-
-      {/* Data management */}
-      <Card className="p-4">
-        <h3 className="font-semibold mb-3 flex items-center gap-2 text-sm">
-          <Trash2 className="h-4 w-4 text-primary" />
-          إدارة البيانات
-        </h3>
-        {/* Backup / restore */}
-        <div className="mb-4 rounded-xl border border-border bg-muted/20 p-3">
-          <p className="text-xs font-semibold mb-1">نسخة احتياطية للمكتبة</p>
-          <p className="text-[10px] text-muted-foreground leading-relaxed mb-3">
-            صدّر مفضلتك وسجلك وإعداداتك كملف JSON واستورده على أي جهاز آخر.
-            التنزيلات الصوتية تبقى على الجهاز الأصلي.
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                if (downloadBackup()) toast.success("تم تنزيل النسخة الاحتياطية");
-                else toast.error("تعذر تنزيل النسخة الاحتياطية");
-              }}
-              className="flex-1"
-            >
-              <Download className="h-4 w-4 ml-1" />
-              تصدير
+            <input
+              ref={backupInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={handleImportBackup}
+            />
+          </div>
+          <div className="space-y-2">
+            <Button variant="outline" onClick={handleClearHistory} className="h-11 w-full justify-start">
+              <Trash2 className="ml-2 h-4 w-4" />
+              مسح سجل الاستماع
             </Button>
             <Button
               variant="outline"
-              size="sm"
-              onClick={() => backupInputRef.current?.click()}
-              disabled={importing}
-              className="flex-1"
+              onClick={handleClearAll}
+              className="h-11 w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
-              <Upload className="h-4 w-4 ml-1" />
-              {importing ? "جارٍ الاستيراد..." : "استيراد"}
+              <Trash2 className="ml-2 h-4 w-4" />
+              مسح جميع البيانات المحلية
             </Button>
           </div>
-          <input
-            ref={backupInputRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={handleImportBackup}
-          />
-        </div>
-        <div className="space-y-2">
-          <Button variant="outline" onClick={handleClearHistory} className="w-full justify-start">
-            <Trash2 className="h-4 w-4 ml-2" />
-            مسح سجل الاستماع
-          </Button>
-          <Button
-            variant="outline"
-            onClick={handleClearAll}
-            className="w-full justify-start text-destructive hover:text-destructive"
-          >
-            <Trash2 className="h-4 w-4 ml-2" />
-            مسح جميع البيانات المحلية
-          </Button>
-        </div>
-        <p className="text-[10px] text-muted-foreground mt-3 leading-relaxed">
-          جميع البيانات محفوظة محليًا على جهازك فقط. لا نجمع أي معلومات شخصية.
-        </p>
-      </Card>
+          <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">
+            جميع البيانات محفوظة محليًا على جهازك فقط. لا نجمع أي معلومات شخصية.
+          </p>
+        </Card>
+      </section>
 
-      {/* About */}
-      <Card className="p-4">
-        <h3 className="font-semibold mb-2 text-sm">عن المنصة</h3>
-        <p className="text-xs text-muted-foreground leading-relaxed mb-2">
-          منصة الصادق — منصة استماع إسلامية صوتية متكاملة، من إعداد وتطوير علي محمد الصادق.
-          المصادر الدينية موثقة من القرآن الكريم والسنة الصحيحة.
-        </p>
-        <p className="text-[10px] text-muted-foreground">
-          الإصدار 1.0.0 — © 2026
-        </p>
-      </Card>
+      {/* ===== حول التطبيق ===== */}
+      <section className="space-y-3" aria-labelledby="settings-about">
+        <SectionTitle icon={Info} title="حول التطبيق" desc="المنصة، المصادر، والإصدار" id="settings-about" delay={3} />
+
+        <Card className="rounded-2xl border-border/60 p-4 shadow-sm">
+          <h3 className="mb-2 text-sm font-semibold">عن المنصة</h3>
+          <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
+            منصة الصادق — منصة استماع إسلامية صوتية متكاملة، من إعداد وتطوير علي محمد الصادق.
+            المصادر الدينية موثقة من القرآن الكريم والسنة الصحيحة.
+          </p>
+          <Badge variant="outline" className="rounded-full text-[10px]">
+            الإصدار 1.0.0 — © 2026
+          </Badge>
+        </Card>
+      </section>
     </div>
   );
 }

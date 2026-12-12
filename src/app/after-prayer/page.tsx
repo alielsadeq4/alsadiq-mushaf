@@ -2,10 +2,8 @@
 
 import { useState, useMemo } from "react";
 import { BellRing, Info } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { GlassCard, FamilyPageHeader, AdhkarPlayer } from "@/components/azkar/adhkar-player";
 import { cn } from "@/lib/utils";
-import { AdhkarPlayer } from "@/components/azkar/adhkar-player";
 import { PRAYER_ADHKAR_GROUPS } from "@/data/prayer-adhkar";
 import type { AdhkarSet } from "@/types/content";
 
@@ -30,33 +28,22 @@ export default function AfterPrayerPage() {
 
   return (
     <div className="space-y-6 animate-fade-in-up pb-8">
-      {/* Header */}
-      <div className="rounded-2xl bg-gradient-to-br from-burgundy via-burgundy to-[#4A0A12] text-primary-foreground p-6 relative overflow-hidden">
-        <div className="absolute inset-0 pattern-arabesque opacity-20" aria-hidden="true" />
-        <div className="relative z-10">
-          <Badge
-            variant="secondary"
-            className="bg-primary-foreground/20 text-primary-foreground border-0 mb-2"
-          >
-            <BellRing className="h-3 w-3 ml-1" />
-            أذكار ما بعد الصلاة
-          </Badge>
-          <h1 className="text-3xl font-bold mb-2">أذكار بعد كل صلاة</h1>
-          <p className="text-primary-foreground/80 text-sm max-w-2xl leading-relaxed">
-            أذكار ثابتة تقال بعد التسليم قبل الانصراف — تسبيحٌ بأجْب، وتمامُ المئة،
-            والصلاة على النبي ﷺ — كلها موثقة من صحيح مسلم وسنن أبي داود والترمذي
-            والنسائي.
-          </p>
-          <p className="text-primary-foreground/60 text-xs mt-2">
-            {totalItems} بندًا موثقًا في {PRAYER_ADHKAR_GROUPS.length} مجموعات
-          </p>
-        </div>
-      </div>
+      {/* Header — لافتة العائلة الموحّدة */}
+      <FamilyPageHeader
+        icon={<BellRing className="h-3 w-3 ml-1" aria-hidden="true" />}
+        label="أذكار ما بعد الصلاة"
+        title="أذكار بعد كل صلاة"
+        description="أذكار ثابتة تقال بعد التسليم قبل الانصراف — تسبيحٌ بأجْب، وتمامُ المئة، والصلاة على النبي ﷺ — كلها موثقة من صحيح مسلم وسنن أبي داود والترمذي والنسائي."
+        source="حصن المسلم"
+        itemCount={totalItems}
+      />
 
       {/* Timing note */}
-      <Card className="p-4 border-amber-500/30 bg-amber-500/5">
+      <GlassCard className="p-4 border-gold/30">
         <div className="flex items-start gap-3">
-          <Info className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+          <span className="rounded-xl bg-gold/15 border border-gold/30 h-11 w-11 flex items-center justify-center flex-shrink-0">
+            <Info className="h-5 w-5 text-gold" aria-hidden="true" />
+          </span>
           <div className="text-sm leading-relaxed">
             <p className="font-semibold mb-1">متى تقال هذه الأذكار؟</p>
             <p className="text-muted-foreground text-xs md:text-sm">
@@ -65,25 +52,39 @@ export default function AfterPrayerPage() {
             </p>
           </div>
         </div>
-      </Card>
+      </GlassCard>
 
       {/* Group tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-        {PRAYER_ADHKAR_GROUPS.map((g) => {
+      <div
+        className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1"
+        role="tablist"
+        aria-label="مجموعات أذكار بعد الصلاة"
+      >
+        {PRAYER_ADHKAR_GROUPS.map((g, idx) => {
           const active = g.id === activeId;
           return (
             <button
               key={g.id}
+              role="tab"
+              aria-selected={active}
               onClick={() => setActiveId(g.id)}
+              style={{ animationDelay: `${idx * 50}ms`, animationFillMode: "both" }}
               className={cn(
-                "flex-shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all border",
+                "flex-shrink-0 rounded-full px-4 py-2.5 text-xs font-semibold transition-all border animate-fade-in-up active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-ring",
                 active
-                  ? "bg-primary text-primary-foreground border-primary shadow-md"
-                  : "bg-card text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
+                  ? "bg-primary text-primary-foreground border-primary shadow-md shadow-burgundy/30"
+                  : "bg-card/70 text-muted-foreground border-border/70 hover:border-gold/50 hover:text-foreground"
               )}
             >
               {g.title}
-              <span className="mx-1 text-[10px] opacity-70">({g.items.length})</span>
+              <span
+                className={cn(
+                  "mx-1 text-[10px] tabular-nums rounded-full px-1.5 py-0.5",
+                  active ? "bg-primary-foreground/20" : "bg-muted/70"
+                )}
+              >
+                {g.items.length}
+              </span>
             </button>
           );
         })}
@@ -98,14 +99,14 @@ export default function AfterPrayerPage() {
       <AdhkarPlayer adhkarSet={activeSet} themeColor="burgundy" />
 
       {/* Sources footer */}
-      <Card className="p-4">
+      <GlassCard className="p-4">
         <p className="text-xs text-muted-foreground leading-relaxed">
           <span className="font-semibold text-foreground">المصادر المعتمدة لهذا القسم: </span>
           صحيح مسلم • صحيح البخاري • سنن أبي داود • سنن الترمذي (حسن صحيح) • النسائي في عمل
           اليوم والليلة (صحيح) — وفق ترتيب حصن المسلم للشيخ سعيد بن علي القحطاني. لا يُعتمد
           في المنصة أي ذكر لا أصل له في هذه الكتب.
         </p>
-      </Card>
+      </GlassCard>
     </div>
   );
 }

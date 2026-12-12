@@ -21,6 +21,16 @@ import {
   BellRing,
   Sparkles,
   ListChecks,
+  CalendarCheck2,
+  Hourglass,
+  Tent,
+  HelpCircle,
+  ScrollText,
+  Footprints,
+  AudioLines,
+  SmilePlus,
+  Hand,
+  Calculator,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -37,7 +47,7 @@ interface NavItem {
   href: string;
   label: string;
   icon: typeof Home;
-  category: "main" | "adhkar" | "library";
+  category: "main" | "adhkar" | "library" | "learn" | "tools";
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -58,6 +68,18 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/library", label: "مكتبتي", icon: Library, category: "library" },
   { href: "/search", label: "البحث", icon: Search, category: "library" },
   { href: "/settings", label: "الإعدادات", icon: Settings, category: "library" },
+  // ——— الأقسام الجديدة: دراسية وتاريخية وتفهمية ———
+  { href: "/tajweed", label: "التجويد", icon: AudioLines, category: "learn" },
+  { href: "/prophets", label: "قصص الأنبياء", icon: ScrollText, category: "learn" },
+  { href: "/sirah", label: "السيرة النبوية", icon: Footprints, category: "learn" },
+  { href: "/prayer-guide", label: "تعليم الصلاة", icon: Hand, category: "learn" },
+  { href: "/moods", label: "حالتي الآن", icon: SmilePlus, category: "learn" },
+  { href: "/istikhara", label: "الاستخارة", icon: HelpCircle, category: "learn" },
+  // ——— الأقسام الجديدة: أدوات عملية ———
+  { href: "/daily-plan", label: "الورد اليومي", icon: CalendarCheck2, category: "tools" },
+  { href: "/fasting", label: "الصيام", icon: Hourglass, category: "tools" },
+  { href: "/hajj", label: "الحج والعمرة", icon: Tent, category: "tools" },
+  { href: "/zakat", label: "حاسبة الزكاة", icon: Calculator, category: "tools" },
 ];
 
 // Mobile bottom nav — most important 5 items

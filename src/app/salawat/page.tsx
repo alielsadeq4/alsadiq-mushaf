@@ -1,13 +1,33 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Heart, RotateCcw, Check, Target, ChevronDown, ChevronUp } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { Heart, RotateCcw, Check, Target, ChevronDown, ChevronUp, Sparkles, BookOpen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { GlassCard, FamilyPageHeader } from "@/components/azkar/adhkar-player";
 import { SALAWAT_FORMS } from "@/data/salawat";
 import { cn } from "@/lib/utils";
+
+/** AnimatedCounter — رقم كبير ينبض بلطف عند كل تغيّر */
+function AnimatedCounter({ value, className }: { value: number; className?: string }) {
+  return (
+    <span
+      key={value}
+      className={cn("inline-block tabular-nums animate-[counterPop_.3s_ease-out]", className)}
+      aria-live="polite"
+    >
+      {value}
+    </span>
+  );
+}
+
+/** اهتزاز لطيف بنمط السبحة الرقمية (يعمل حيث يدعم الجهاز الاهتزاز فقط) */
+const haptic = (pattern: number | number[]) => {
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+    navigator.vibrate(pattern);
+  }
+};
 
 export default function SalawatPage() {
   const [selectedId, setSelectedId] = useState(SALAWAT_FORMS[0].id);
@@ -24,6 +44,7 @@ export default function SalawatPage() {
 
   const handleTap = useCallback(() => {
     setCount((c) => c + 1);
+    haptic(60);
   }, []);
 
   const handleReset = () => setCount(0);
@@ -43,33 +64,44 @@ export default function SalawatPage() {
 
   return (
     <div className="space-y-6 animate-fade-in-up pb-8">
-      <div className="rounded-2xl bg-gradient-to-br from-rose-700 to-rose-950 text-primary-foreground p-6 relative overflow-hidden">
-        <div className="absolute inset-0 pattern-arabesque opacity-20" />
-        <div className="relative z-10">
-          <Badge variant="secondary" className="bg-primary-foreground/20 text-primary-foreground border-0 mb-2">
-            <Heart className="h-3 w-3 ml-1" />
-            الصلاة على النبي ﷺ
-          </Badge>
-          <h1 className="text-3xl font-bold mb-2 quran-text">الصلاة على النبي ﷺ</h1>
-          <p className="text-primary-foreground/80 text-sm max-w-2xl">
-            ﴿إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ ۚ يَا أَيُّهَا الَّذِينَ آمَنُوا صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا﴾
-          </p>
-          <p className="text-primary-foreground/60 text-xs mt-2">الأحزاب 56</p>
-        </div>
-      </div>
+      <style>{`
+        @keyframes counterPop {
+          0% { transform: scale(1.18); opacity: 0.4; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes glowPulse {
+          0%, 100% { box-shadow: 0 0 28px -10px rgba(201, 161, 90, 0.4); }
+          50% { box-shadow: 0 0 40px -8px rgba(201, 161, 90, 0.6); }
+        }
+      `}</style>
+
+      {/* Header — لافتة العائلة الموحّدة */}
+      <FamilyPageHeader
+        icon={<Heart className="h-3 w-3 ml-1" aria-hidden="true" />}
+        label="الصلاة على النبي ﷺ"
+        title="الصلاة على النبي ﷺ"
+        verse="﴿إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ ۚ يَا أَيُّهَا الَّذِينَ آمَنُوا صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا﴾ — الأحزاب 56"
+        source="الصحابة الثابتة"
+        itemCount={SALAWAT_FORMS.length}
+      />
 
       {/* Virtue card */}
-      <Card className="p-4 border-rose-500/30 bg-rose-500/5">
-        <p className="text-sm leading-relaxed">
-          قال رسول الله ﷺ: «مَن صلَّى علي صلاةً واحدةً، صلَّى اللهُ عليه بها عشرًا»
-          <span className="block text-xs text-muted-foreground mt-2">رواه مسلم</span>
-        </p>
-      </Card>
+      <GlassCard className="p-4 border-gold/30">
+        <div className="flex items-start gap-3">
+          <span className="rounded-xl bg-gold/15 border border-gold/30 h-11 w-11 flex items-center justify-center flex-shrink-0">
+            <Sparkles className="h-5 w-5 text-gold" aria-hidden="true" />
+          </span>
+          <p className="text-sm leading-relaxed">
+            قال رسول الله ﷺ: «مَن صلَّى علي صلاةً واحدةً، صلَّى اللهُ عليه بها عشرًا»
+            <span className="block text-xs text-muted-foreground mt-2">رواه مسلم</span>
+          </p>
+        </div>
+      </GlassCard>
 
       {/* Target selector */}
-      <Card className="p-4">
+      <GlassCard className="p-4">
         <div className="flex items-center gap-2 mb-3">
-          <Target className="h-5 w-5 text-primary" />
+          <Target className="h-5 w-5 text-gold" aria-hidden="true" />
           <h3 className="font-semibold text-sm">اختر هدفك</h3>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -79,8 +111,12 @@ export default function SalawatPage() {
               variant={target === t ? "default" : "outline"}
               size="sm"
               onClick={() => setTarget(t)}
+              aria-pressed={target === t}
               className={cn(
-                target === t && "bg-rose-700 hover:bg-rose-800"
+                "rounded-full active:scale-[0.97] transition-transform",
+                target === t
+                  ? "bg-burgundy hover:bg-[#7C1420] text-cream border-burgundy shadow-md shadow-burgundy/30"
+                  : "border-border/70 hover:border-gold/50"
               )}
             >
               {t} مرة
@@ -99,47 +135,66 @@ export default function SalawatPage() {
                 }
               }
             }}
+            aria-pressed={target === customTarget}
+            className={cn(
+              "rounded-full active:scale-[0.97] transition-transform",
+              target === customTarget
+                ? "bg-burgundy hover:bg-[#7C1420] text-cream border-burgundy shadow-md shadow-burgundy/30"
+                : "border-border/70 hover:border-gold/50"
+            )}
           >
             مخصص
           </Button>
         </div>
-      </Card>
+      </GlassCard>
 
-      {/* Selected form card */}
-      <Card className="p-6 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-rose-700 to-rose-950 opacity-5" />
+      {/* Hero counter — GlassCard glow */}
+      <GlassCard
+        className="p-6 overflow-hidden animate-[glowPulse_3s_ease-in-out_infinite]"
+        aria-label={`العدّاد: ${count} من ${target}`}
+      >
+        <div className="absolute inset-0 pattern-arabesque opacity-[0.06] pointer-events-none" aria-hidden="true" />
+        <div className="absolute top-0 inset-x-8 h-px bg-gradient-to-l from-transparent via-gold/60 to-transparent" aria-hidden="true" />
         <div className="relative z-10 space-y-4">
-          <div className="flex items-center justify-between">
-            <Badge variant="outline" className="text-[10px]">
+          <div className="flex items-center justify-between gap-2">
+            <Badge variant="outline" className="text-[10px] rounded-full border-border/70">
               {selected.reference}
             </Badge>
             {isComplete && (
-              <Badge className="bg-emerald-500 text-white text-[10px]">
-                <Check className="h-3 w-3 ml-1" />
+              <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 border border-gold/40 text-primary dark:text-gold px-2.5 py-0.5 text-[10px] font-bold">
+                <Check className="h-3 w-3" aria-hidden="true" />
                 تم الهدف
-              </Badge>
+              </span>
             )}
           </div>
 
           <div className="min-h-32 flex items-center justify-center text-center">
-            <p className="quran-text text-xl md:text-2xl leading-loose">
+            <p className="quran-text text-xl md:text-2xl leading-relaxed">
               {selected.arabicText}
             </p>
           </div>
 
           {selected.virtue && (
-            <p className="text-xs text-muted-foreground text-center italic border-t border-border pt-3">
-              ✨ {selected.virtue}
+            <p className="text-xs text-muted-foreground text-center italic border-t border-border/60 pt-3 leading-relaxed flex items-center justify-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-gold flex-shrink-0" aria-hidden="true" />
+              {selected.virtue}
             </p>
           )}
 
-          {/* Counter */}
+          {/* Counter hero */}
           <div className="flex flex-col items-center gap-2 pt-2">
-            <div className="text-5xl md:text-6xl font-bold tabular-nums text-rose-700 dark:text-rose-500">
-              {count}
+            <AnimatedCounter
+              value={count}
+              className="text-5xl md:text-6xl font-bold text-burgundy dark:text-gold"
+            />
+            <div className="text-sm text-muted-foreground tabular-nums">
+              من {target}
             </div>
-            <div className="text-sm text-muted-foreground">من {target}</div>
-            <Progress value={progress} className="h-2 max-w-xs" />
+            <Progress
+              value={progress}
+              className="h-2 max-w-xs"
+              aria-label={`تقدم الهدف: ${count} من ${target}`}
+            />
           </div>
 
           {/* Tap button */}
@@ -149,73 +204,99 @@ export default function SalawatPage() {
             className={cn(
               "w-full h-20 rounded-2xl text-lg font-bold shadow-xl transition-all active:scale-[0.98]",
               isComplete
-                ? "bg-emerald-500 hover:bg-emerald-500"
-                : "bg-gradient-to-br from-rose-700 to-rose-900 hover:from-rose-800 hover:to-rose-950 text-white"
+                ? "bg-gold text-[#4A0A12] hover:bg-gold"
+                : "bg-gradient-to-br from-burgundy to-[#8C1626] hover:from-[#7C1420] hover:to-[#9C1B2E] text-cream"
             )}
           >
             {isComplete ? (
               <>
-                <Check className="h-6 w-6 ml-2" />
+                <Check className="h-6 w-6 ml-2" aria-hidden="true" />
                 أكملت الهدف
               </>
             ) : (
               <>
-                <Heart className="h-6 w-6 ml-2" />
+                <Heart className="h-6 w-6 ml-2 fill-current" aria-hidden="true" />
                 اللهم صلِّ على محمد
               </>
             )}
           </Button>
 
-          <div className="flex items-center justify-center gap-2">
-            <Button variant="ghost" size="sm" onClick={handleReset}>
-              <RotateCcw className="h-4 w-4 ml-1" />
+          <div className="flex items-center justify-center">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleReset}
+              aria-label="تصفير العدّاد"
+              className="text-muted-foreground hover:text-foreground rounded-full"
+            >
+              <RotateCcw className="h-4 w-4 ml-1" aria-hidden="true" />
               تصفير
             </Button>
           </div>
         </div>
-      </Card>
+      </GlassCard>
 
       {/* Other forms list */}
-      <Card className="p-4">
-        <h3 className="font-semibold mb-3 text-sm">صيغ الصلاة على النبي ﷺ</h3>
+      <GlassCard className="p-4">
+        <h3 className="font-semibold mb-3 text-sm flex items-center gap-2">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+          صيغ الصلاة على النبي ﷺ
+        </h3>
         <div className="space-y-2">
-          {SALAWAT_FORMS.map((form) => {
+          {SALAWAT_FORMS.map((form, idx) => {
             const isOpen = openId === form.id;
             const isSelected = selectedId === form.id;
             return (
               <div
                 key={form.id}
+                style={{ animationDelay: `${idx * 40}ms`, animationFillMode: "both" }}
                 className={cn(
-                  "rounded-lg border transition-colors",
-                  isSelected ? "border-rose-500/40 bg-rose-500/5" : "border-border"
+                  "rounded-xl border transition-all animate-fade-in-up",
+                  isSelected
+                    ? "border-gold/50 bg-gold/5"
+                    : "border-border/70 hover:border-gold/30"
                 )}
               >
                 <button
                   onClick={() => {
                     setOpenId(isOpen ? null : form.id);
                   }}
-                  className="w-full flex items-center gap-2 p-3 text-right"
+                  aria-expanded={isOpen}
+                  aria-label={`${form.reference} — ${isOpen ? "إخفاء" : "عرض"} النص الكامل`}
+                  className="w-full flex items-center gap-2.5 p-3 text-right rounded-xl focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.99] transition-transform"
                 >
-                  <Heart className={cn("h-4 w-4 flex-shrink-0", isSelected && "fill-current text-rose-600")} />
+                  <Heart
+                    className={cn(
+                      "h-4 w-4 flex-shrink-0",
+                      isSelected ? "fill-current text-gold" : "text-muted-foreground"
+                    )}
+                    aria-hidden="true"
+                  />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-muted-foreground truncate">{form.reference}</p>
-                    <p className="text-sm font-medium truncate">
+                    <p className="text-sm font-medium truncate leading-relaxed">
                       {form.arabicText.slice(0, 80)}...
                     </p>
                   </div>
-                  {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  {isOpen ? (
+                    <ChevronUp className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                  )}
                 </button>
                 {isOpen && (
                   <div className="p-3 pt-0 space-y-2">
-                    <p className="quran-text text-base leading-loose">
+                    <p className="quran-text text-base leading-relaxed">
                       {form.arabicText}
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                      📖 {form.source}
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <BookOpen className="h-3.5 w-3.5 text-gold flex-shrink-0" aria-hidden="true" />
+                      {form.source}
                     </p>
                     {form.virtue && (
-                      <p className="text-xs text-muted-foreground italic">
-                        ✨ {form.virtue}
+                      <p className="text-xs text-muted-foreground italic flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5 text-gold flex-shrink-0" aria-hidden="true" />
+                        {form.virtue}
                       </p>
                     )}
                     {!isSelected && (
@@ -226,6 +307,7 @@ export default function SalawatPage() {
                           setSelectedId(form.id);
                           setOpenId(null);
                         }}
+                        className="rounded-full border-gold/40 text-primary dark:text-gold hover:bg-gold/10 active:scale-[0.97] transition-transform"
                       >
                         استخدام هذه الصيغة
                       </Button>
@@ -236,7 +318,7 @@ export default function SalawatPage() {
             );
           })}
         </div>
-      </Card>
+      </GlassCard>
     </div>
   );
 }

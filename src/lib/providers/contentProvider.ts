@@ -298,12 +298,37 @@ export interface SearchResult {
     | "adhkar-group"
     | "name-of-allah"
     | "salawat"
-    | "dhikr-item";
+    | "dhikr-item"
+    | "section";
   id: string;
   title: string;
   subtitle?: string;
   category?: Category;
+  /** فئة عرض نصية للأقسام الثابتة (لا تنتمي إلى Category الصوتي) */
+  group?: string;
 }
+
+/** الأقسام الثابتة للمنصة (الاسم + الوصف + المسار + الفئة) — مصدر فهرس البحث للأقسام */
+export interface PlatformSection {
+  id: string;
+  path: string;
+  title: string;
+  description: string;
+  group: string;
+}
+
+export const PLATFORM_SECTIONS: PlatformSection[] = [
+  { id: "daily-plan", path: "/daily-plan", title: "الورد اليومي", description: "خطة يومية تجمع القرآن والأذكار في ورد واحد يناسب وقتك", group: "أدوات عملية" },
+  { id: "fasting", path: "/fasting", title: "الصيام", description: "أحكام الصيام وفضله وأذكار الاستعداد لشهر الصيام", group: "أدوات عملية" },
+  { id: "hajj", path: "/hajj", title: "الحج والعمرة", description: "مناسك الحج والعمرة خطوة بخطوة مع أدعية مأثورة", group: "أدوات عملية" },
+  { id: "istikhara", path: "/istikhara", title: "الاستخارة", description: "دعاء الاستخارة وصيغته مع إرشاد مختصر قبل القرار", group: "أقسام دراسية" },
+  { id: "prophets", path: "/prophets", title: "قصص الأنبياء", description: "قصص الأنبياء عليهم السلام من القرآن الكريم", group: "أقسام دراسية" },
+  { id: "sirah", path: "/sirah", title: "السيرة النبوية", description: "رحلة في سيرة النبي ﷺ — من المولد إلى النبوغة", group: "أقسام دراسية" },
+  { id: "tajweed", path: "/tajweed", title: "التجويد", description: "قواعد التجويد شرحًا وتطبيقًا مع نماذج مسموعة", group: "أقسام دراسية" },
+  { id: "moods", path: "/moods", title: "حالتي الآن", description: "اختر ما تشعر به الآن ليرشدك إلى الأذكار والآيات المناسبة", group: "أقسام دراسية" },
+  { id: "prayer-guide", path: "/prayer-guide", title: "تعليم الصلاة", description: "تعلم الوضوء والصلاة خطوة بخطوة بالأدلة", group: "أقسام دراسية" },
+  { id: "zakat", path: "/zakat", title: "حاسبة الزكاة", description: "احسب زكاة المال والذهب والفضة والتجارة بدقة", group: "أدوات عملية" },
+];
 
 export function searchContent(query: string): SearchResult[] {
   if (!query || query.trim().length < 1) return [];
@@ -444,6 +469,19 @@ export function searchContent(query: string): SearchResult[] {
         id: n.id,
         title: n.name,
         subtitle: n.meaning,
+      });
+    }
+  }
+
+  // الأقسام الثابتة للمنصة — على مستوى القسم
+  for (const s of PLATFORM_SECTIONS) {
+    if (match(s.title) || match(s.description)) {
+      results.push({
+        type: "section",
+        id: s.path,
+        title: s.title,
+        subtitle: s.description,
+        group: s.group,
       });
     }
   }

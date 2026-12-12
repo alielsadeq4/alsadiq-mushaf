@@ -166,6 +166,72 @@
           "sizes": "192x192"
         }
       ]
+    },
+    {
+      "name": "حالتي الآن",
+      "short_name": "حالتي",
+      "url": "/moods",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "تعليم الصلاة",
+      "short_name": "تعليم الصلاة",
+      "url": "/prayer-guide",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "حاسبة الزكاة",
+      "short_name": "الزكاة",
+      "url": "/zakat",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "الورد اليومي",
+      "short_name": "الورد",
+      "url": "/daily-plan",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "التجويد",
+      "short_name": "التجويد",
+      "url": "/tajweed",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "السيرة النبوية",
+      "short_name": "السيرة",
+      "url": "/sirah",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ],
   "screenshots": [],
