@@ -38,6 +38,21 @@ import {
   restartScheduler,
   fireTestNotification,
 } from "@/services/notifications/scheduler";
+import {
+  getPrayerNotifySettings,
+  setPrayerNotifySettings,
+  initPrayerScheduler,
+  stopPrayerScheduler,
+  restartPrayerScheduler,
+  testPrayerNotification,
+  PRAYER_NOTIFY_KEYS,
+  PRAYER_NOTIFY_DEFAULTS,
+  type PrayerNotifySettings,
+  type NotifyPrayerKey,
+} from "@/services/notifications/prayer-scheduler";
+import { prayerSettingsStorage } from "@/lib/storage/prayer-settings";
+import { PRAYER_NAMES_AR } from "@/lib/prayer-times";
+import { GlowButton } from "@/components/ui/glow-button";
 import { useLibraryStore } from "@/stores/library";
 import { downloadBackup, importBackup, reportImportResult } from "@/lib/backup";
 import { cn } from "@/lib/utils";
@@ -61,6 +76,13 @@ export default function SettingsPage() {
   const [notifList, setNotifList] = useState<any[]>([]);
   const backupInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
+  const [prayerNotify, setPrayerNotify] = useState<PrayerNotifySettings>(PRAYER_NOTIFY_DEFAULTS);
+
+  /** موقع GPS المحفوظ من إعدادات المواقيت — طبقة فوق fallback المجدول الداخلي (manual/city) */
+  const getPrayerLocation = (): { lat: number; lng: number } | null => {
+    const s = prayerSettingsStorage.get();
+    return s.manual && s.useLocation ? { lat: s.manual.lat, lng: s.manual.lng } : null;
+  };
 
   const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -88,6 +110,10 @@ export default function SettingsPage() {
       setNotificationsEnabled(p === "granted");
     }
     restartScheduler();
+
+    // إشعارات المواقيت — تبدأ عند الفتح إن كانت مفعّلة والإذن ممنوح (نطاق PWA: أثناء فتح التطبيق)
+    setPrayerNotify(getPrayerNotifySettings());
+    initPrayerScheduler(getPrayerLocation);
   }, []);
 
   const handleRateChange = (r: number) => {
@@ -133,6 +159,51 @@ export default function SettingsPage() {
     } else {
       toast.error("تم رفض إذن الإشعارات");
     }
+  };
+
+  const handleTogglePrayerNotify = async (v: boolean) => {
+    if (typeof Notification === "undefined") {
+      toast.error("الإشعارات غير مدعومة على هذا الجهاز");
+      return;
+    }
+    if (!v) {
+      setPrayerNotify(setPrayerNotifySettings({ enabled: false }));
+      stopPrayerScheduler();
+      toast.info("تم إيقاف إشعارات المواقيت");
+      return;
+    }
+    let permission: NotificationPermission = notifPermission;
+    if (permission !== "granted") {
+      permission = await Notification.requestPermission();
+      setNotifPermission(permission);
+    }
+    if (permission !== "granted") {
+      toast.error("تم رفض إذن الإشعارات — اسمح به من إعدادات المتصفح ثم أعد المحاولة");
+      return;
+    }
+    setPrayerNotify(setPrayerNotifySettings({ enabled: true }));
+    restartPrayerScheduler();
+    toast.success("ستصلك إشعارات المواقيت ما دام التطبيق مفتوحًا");
+  };
+
+  const handlePrayerMinutesBefore = (value: string) => {
+    const next = setPrayerNotifySettings({ minutesBefore: Number(value) as 0 | 5 | 10 });
+    setPrayerNotify(next);
+    if (next.enabled) restartPrayerScheduler();
+  };
+
+  const handleTogglePrayerKey = (key: NotifyPrayerKey, v: boolean) => {
+    const next = setPrayerNotifySettings({
+      perPrayer: { ...prayerNotify.perPrayer, [key]: v },
+    });
+    setPrayerNotify(next);
+    if (next.enabled) restartPrayerScheduler();
+  };
+
+  const handleTestPrayerNotify = async () => {
+    const ok = await testPrayerNotification();
+    if (ok) toast.success("أرسلنا إشعارًا تجريبيًا — انظر أعلى الشاشة");
+    else toast.error("تعذر إرسال الإشعار التجريبي");
   };
 
   const handleVerifyAllReciters = async () => {
@@ -511,6 +582,83 @@ export default function SettingsPage() {
             <p className="text-xs text-destructive bg-destructive/10 p-2 rounded">
               تم رفض إذن الإشعارات من إعدادات المتصفح. يجب السماح بها من إعدادات الموقع.
             </p>
+          )}
+        </div>
+      </Card>
+
+      {/* Prayer-time notifications — إشعارات المواقيت */}
+      <Card className="p-4">
+        <h3 className="font-semibold mb-3 flex items-center gap-2 text-sm">
+          <BellRing className="h-4 w-4 text-primary" aria-hidden />
+          إشعارات المواقيت
+        </h3>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium">إشعارات الصلاة</p>
+              <p className="text-xs text-muted-foreground">
+                تنبيه عند دخول كل صلاة — محسوبة offline من موقعك المحفوظ
+              </p>
+            </div>
+            <Switch
+              checked={prayerNotify.enabled}
+              onCheckedChange={handleTogglePrayerNotify}
+              aria-label="تفعيل إشعارات الصلاة"
+            />
+          </div>
+
+          {notifPermission === "denied" && (
+            <p className="text-xs text-destructive bg-destructive/10 p-2 rounded">
+              تم رفض إذن الإشعارات من إعدادات المتصفح — اسمح به من إعدادات الموقع ثم أعد التفعيل.
+            </p>
+          )}
+
+          {prayerNotify.enabled && notifPermission === "granted" && (
+            <div className="space-y-3 pt-2 border-t border-border">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium">وقت التنبيه</p>
+                <Select
+                  value={String(prayerNotify.minutesBefore)}
+                  onValueChange={handlePrayerMinutesBefore}
+                >
+                  <SelectTrigger className="w-40" aria-label="وقت التنبيه قبل دخول الصلاة">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0">فورًا عند دخول الوقت</SelectItem>
+                    <SelectItem value="5">قبل ٥ دقائق</SelectItem>
+                    <SelectItem value="10">قبل ١٠ دقائق</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {PRAYER_NOTIFY_KEYS.map((key) => (
+                  <div
+                    key={key}
+                    className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2"
+                  >
+                    <span className="text-sm font-medium truncate">
+                      {PRAYER_NAMES_AR[key]}
+                    </span>
+                    <Switch
+                      checked={prayerNotify.perPrayer[key]}
+                      onCheckedChange={(v) => handleTogglePrayerKey(key, v)}
+                      aria-label={`إشعار صلاة ${PRAYER_NAMES_AR[key]}`}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <GlowButton size="sm" onClick={handleTestPrayerNotify} className="w-full">
+                <BellRing className="h-4 w-4 ml-1" aria-hidden />
+                إشعار تجريبي
+              </GlowButton>
+
+              <p className="text-[10px] text-muted-foreground leading-relaxed">
+                الإشعارات تعمل والموقع مفتوح — قد يحجبها النظام عند إغلاق التبويب بالكامل.
+              </p>
+            </div>
           )}
         </div>
       </Card>

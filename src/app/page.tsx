@@ -37,6 +37,7 @@ import { buildSurahTrack } from "@/lib/providers/contentProvider";
 import { playSurah } from "@/lib/audio/playback";
 import { SURAHS } from "@/data/surahs";
 import { getRamadanStatus, type RamadanStatus } from "@/lib/hijri";
+import { DailyAyahCard } from "@/components/home/daily-ayah-card";
 
 const SECTION_ITEMS = [
   {
@@ -263,6 +264,11 @@ export default function HomePage() {
             </span>
           </div>
         </div>
+      </section>
+
+      {/* ===================== AYAH OF THE DAY ===================== */}
+      <section className="mt-4" aria-label="آية اليوم">
+        <DailyAyahCard />
       </section>
 
       {/* ===================== STATS BAR ===================== */}
