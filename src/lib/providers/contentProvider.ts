@@ -12,6 +12,7 @@ import type {
   AudioTrack,
   AdhkarSet,
   RuqyahCollection,
+  RuqyahAyahRef,
   SalawatForm,
   Category,
   QueueItem,
@@ -215,19 +216,54 @@ export function buildSurahTrack(
   };
 }
 
+/**
+ * Expand one ayah-range reference ({surahId, from, to}) into REAL per-ayah
+ * tracks using the same builder the Quran reader uses (buildAyahTrack).
+ */
+export function buildAyahRangeTracks(
+  surahId: number,
+  from: number,
+  to: number,
+  reciterId?: string
+): AudioTrack[] {
+  const tracks: AudioTrack[] = [];
+  for (let ayah = Math.max(1, from); ayah <= to; ayah++) {
+    const track = buildAyahTrack(surahId, ayah, reciterId);
+    if (track) tracks.push(track);
+  }
+  return tracks;
+}
+
+/** الآيات الحقيقية المرتبة عبر كل مقاطع المجموعة (من مراجع ruqyah.ts) */
+export function getRuqyahAyahRefs(ruqyah: RuqyahCollection): RuqyahAyahRef[] {
+  return ruqyah.sections.flatMap((s) => s.ayahRefs ?? []);
+}
+
+/** عدد الآيات المسموعة فعليًا في المجموعة (يُحسب من المراجع لا من عدد المقاطع) */
+export function countRuqyahAyat(ruqyah: RuqyahCollection): number {
+  return getRuqyahAyahRefs(ruqyah).reduce(
+    (sum, ref) => sum + Math.max(0, ref.to - ref.from + 1),
+    0
+  );
+}
+
+/**
+ * Build the display track for a ruqyah collection. The audio URL points to
+ * the FIRST ayah of the collection's real ayah queue — actual playback uses
+ * buildRuqyahQueueTracks(). Returns null for prose-only (du'a) collections:
+ * those are rendered as text cards and are NEVER faked with a stand-in
+ * surah (the old Al-Fatihah-for-everything behavior is removed).
+ */
 export function buildRuqyahTrack(ruqyahId: string): AudioTrack | null {
   const ruqyah = getRuqyahById(ruqyahId);
   if (!ruqyah) return null;
 
+  const tracks = buildRuqyahQueueTracks(ruqyahId);
+  const first = tracks[0];
+  if (!first) return null; // مجموعة أدعية بلا آيات — لا صوت مزيف
+
   const config = getAudioSourceConfig();
   const reciter = getReciterById(config.quranReciterId) || RECITERS[0];
-
-  // Use Al-Fatihah as the audio for ruqyah (universally accepted)
-  const audioUrl = buildAyahUrl(config.quranReciterId, 1, 1);
-  const fallbackUrls: string[] = [];
-  if (config.enableFallback && config.fallbackReciterId !== config.quranReciterId) {
-    fallbackUrls.push(buildAyahUrl(config.fallbackReciterId, 1, 1));
-  }
 
   return {
     id: `ruqyah-${ruqyahId}`,
@@ -235,8 +271,8 @@ export function buildRuqyahTrack(ruqyahId: string): AudioTrack | null {
     category: "ruqyah" as Category,
     contentType: "ruqyah-collection",
     reciterOrSpeaker: reciter.arabicName,
-    audioUrl,
-    fallbackUrls: fallbackUrls.length > 0 ? fallbackUrls : undefined,
+    audioUrl: first.audioUrl,
+    fallbackUrls: first.fallbackUrls,
     duration: ruqyah.durationEstimate,
     downloadAllowed: ruqyah.downloadAllowed,
     verified: true,
@@ -245,27 +281,18 @@ export function buildRuqyahTrack(ruqyahId: string): AudioTrack | null {
 }
 
 /**
- * Build a Ruqyah audio queue (multiple ayahs that constitute the ruqyah).
- * Used for actual playback.
+ * Build the REAL ayah queue for a ruqyah collection, driven by the ayah
+ * references declared in src/data/ruqyah.ts (الفاتحة، آية الكرسي، آخر
+ * البقرة، المعوذات، وآيات الرقي من الأعراف ويونس وطه…). Multi-surah
+ * collections yield ordered per-ayah tracks concatenated in canon order.
  */
 export function buildRuqyahQueueTracks(ruqyahId: string): AudioTrack[] {
   const ruqyah = getRuqyahById(ruqyahId);
   if (!ruqyah) return [];
 
-  // Al-Fatihah (1-7), Ayat al-Kursi (2:255), last 2 ayahs of Baqarah (2:285-286),
-  // Al-Ikhlas (112), Al-Falaq (113), An-Nas (114) — these are the core ruqyah verses.
-  const ruqyahAyahs: Array<[number, number]> = [
-    [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 7], // Al-Fatihah
-    [2, 255], // Ayat al-Kursi
-    [2, 285], [2, 286], // last 2 of Baqarah
-    [112, 1], [112, 2], [112, 3], [112, 4], // Al-Ikhlas
-    [113, 1], [113, 2], [113, 3], [113, 4], [113, 5], // Al-Falaq
-    [114, 1], [114, 2], [114, 3], [114, 4], [114, 5], [114, 6], // An-Nas
-  ];
-
-  return ruqyahAyahs
-    .map(([surahId, ayah]) => buildAyahTrack(surahId, ayah))
-    .filter(Boolean) as AudioTrack[];
+  return getRuqyahAyahRefs(ruqyah).flatMap((ref) =>
+    buildAyahRangeTracks(ref.surahId, ref.from, ref.to)
+  );
 }
 
 // =========================================================================
@@ -318,6 +345,13 @@ export interface PlatformSection {
 }
 
 export const PLATFORM_SECTIONS: PlatformSection[] = [
+  { id: "adhkar", path: "/adhkar", title: "موسوعة الأذكار", description: "أذكار ووصايا الجمعة، وتكبير العيد، وأذكار المطر والاستسقاء، ودعاء رؤية الهلال، ودعاء إتمام القرآن", group: "الأذكار والدعاء" },
+  { id: "calendar", path: "/calendar", title: "التقويم الهجري", description: "تقويم هجري كامل بحساب أم القرى مع المناسبات الإسلامية والأيام البيض", group: "العبادة اليومية" },
+  { id: "duas", path: "/duas", title: "أدعية قرآنية", description: "أدعية «ربنا» في القرآن كاملًا مع سياق نزول كل دعاء ومحوره", group: "الأذكار والدعاء" },
+  { id: "hadith", path: "/hadith", title: "أحاديث مختارة", description: "أربعون حديثًا صحيحًا في مواضيع الحياة اليومية مع فائدة عملية لكل حديث", group: "تعلم وأعمال" },
+  { id: "learn", path: "/learn", title: "الوضوء والصلاة", description: "دليل تعليمي خطوة بخطوة للوضوء والصلاة بأذكارها وصيغها المشهورة", group: "تعلم وأعمال" },
+  { id: "qibla", path: "/qibla", title: "القبلة", description: "بوصلة حية لاتجاه القبلة مع المسافة إلى مكة المكرمة — بلا إنترنت", group: "العبادة اليومية" },
+  { id: "stats", path: "/stats", title: "إنجازاتي", description: "لوحة إنجازاتك: دقائق الاستماع والتسبيح وصفحات الختمة وسلسلة الأيام والأوسمة", group: "تقدمي" },
   { id: "daily-plan", path: "/daily-plan", title: "الورد اليومي", description: "خطة يومية تجمع القرآن والأذكار في ورد واحد يناسب وقتك", group: "أدوات عملية" },
   { id: "fasting", path: "/fasting", title: "الصيام", description: "أحكام الصيام وفضله وأذكار الاستعداد لشهر الصيام", group: "أدوات عملية" },
   { id: "hajj", path: "/hajj", title: "الحج والعمرة", description: "مناسك الحج والعمرة خطوة بخطوة مع أدعية مأثورة", group: "أدوات عملية" },

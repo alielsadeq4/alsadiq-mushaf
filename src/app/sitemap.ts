@@ -17,6 +17,14 @@ const MAIN_ROUTES = [
   "/salawat",
   "/tasbih",
   "/prayer-times",
+  "/qibla",
+  "/adhkar",
+  "/duas",
+  "/hadith",
+  "/zakat",
+  "/learn",
+  "/calendar",
+  "/stats",
   "/ramadan",
   "/library",
   "/search",
@@ -35,7 +43,6 @@ const MAIN_ROUTES = [
   "/tajweed",
   "/moods",
   "/prayer-guide",
-  "/zakat",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

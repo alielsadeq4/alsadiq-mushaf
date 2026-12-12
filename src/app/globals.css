@@ -50,78 +50,81 @@
 
 :root {
   --radius: 0.875rem;
-  /* Brand Identity */
-  --burgundy: #6B0F1A;
+  /* Brand Identity — تجديد الهوية «السكينة الروحانية»: زمردي عميق × ذهبي دافئ × عاجي ناعم.
+     ⚠️ الاسم --burgundy تاريخي (من هوية العنابي القديمة) — قيمته اليوم زمردية #17594A
+     وإبقاؤه باسمه كي تعمل كل الصفحات دون تعديل. نفس الشيء ينطبق على --cream/--charcoal. */
+  --burgundy: #17594A;
   --gold: #C9A15A;
-  --cream: #F5EFE6;
-  --charcoal: #0E0E12;
+  --cream: #F8F4E9;
+  --charcoal: #111A17;
 
-  /* Light theme — soft cream backgrounds with burgundy accents */
-  --background: #F7F2EA;
-  --foreground: #1A1418;
-  --card: #FFFBF4;
-  --card-foreground: #1A1418;
-  --popover: #FFFBF4;
-  --popover-foreground: #1A1418;
-  --primary: #6B0F1A;
-  --primary-foreground: #F5EFE6;
-  --secondary: #EFE6D6;
-  --secondary-foreground: #3A2620;
-  --muted: #E8DDC8;
-  --muted-foreground: #6B5D4A;
+  /* Light theme — عاجي دافئ مع لمسات زمردية وذهب ساكين */
+  --background: #FAF6EC;
+  --foreground: #1F2933;
+  --card: #FFFDF6;
+  --card-foreground: #1F2933;
+  --popover: #FFFDF6;
+  --popover-foreground: #1F2933;
+  --primary: #17594A;
+  --primary-foreground: #F8F4E9;
+  --secondary: #EAF0E6;
+  --secondary-foreground: #1F3D33;
+  --muted: #E6E8DC;
+  --muted-foreground: #566058;
   --accent: #C9A15A;
-  --accent-foreground: #1A1418;
+  --accent-foreground: #1F2933;
   --destructive: #B91C1C;
-  --border: #DCCBB0;
-  --input: #DCCBB0;
-  --ring: #C9A15A;
-  --chart-1: #6B0F1A;
+  --border: #DCD2B8;
+  --input: #DCD2B8;
+  --ring: #D9BC82;
+  --chart-1: #17594A;
   --chart-2: #C9A15A;
-  --chart-3: #8B5A2B;
-  --chart-4: #2D5016;
-  --chart-5: #A87C45;
-  --sidebar: #FFFBF4;
-  --sidebar-foreground: #1A1418;
-  --sidebar-primary: #6B0F1A;
-  --sidebar-primary-foreground: #F5EFE6;
-  --sidebar-accent: #EFE6D6;
-  --sidebar-accent-foreground: #3A2620;
-  --sidebar-border: #DCCBB0;
-  --sidebar-ring: #C9A15A;
+  --chart-3: #3D8B70;
+  --chart-4: #A87C45;
+  --chart-5: #8A9A5B;
+  --sidebar: #FFFDF6;
+  --sidebar-foreground: #1F2933;
+  --sidebar-primary: #17594A;
+  --sidebar-primary-foreground: #F8F4E9;
+  --sidebar-accent: #EAF0E6;
+  --sidebar-accent-foreground: #1F3D33;
+  --sidebar-border: #DCD2B8;
+  --sidebar-ring: #D9BC82;
 }
 
 .dark {
-  --background: #0E0E12;
-  --foreground: #F5EFE6;
-  --card: #161620;
-  --card-foreground: #F5EFE6;
-  --popover: #161620;
-  --popover-foreground: #F5EFE6;
+  /* Night theme — ليل زمردي عميق، ذهب ساكين على السطح، نصوص عاجية ناعمة */
+  --background: #0D1B17;
+  --foreground: #F2EFE3;
+  --card: #13261F;
+  --card-foreground: #F2EFE3;
+  --popover: #162B23;
+  --popover-foreground: #F2EFE3;
   --primary: #C9A15A;
-  --primary-foreground: #0E0E12;
-  --secondary: #1F1F2A;
-  --secondary-foreground: #F5EFE6;
-  --muted: #1F1F2A;
-  --muted-foreground: #A89B85;
-  --accent: #6B0F1A;
-  --accent-foreground: #F5EFE6;
+  --primary-foreground: #0D1B17;
+  --secondary: #1B332A;
+  --secondary-foreground: #E9EDE0;
+  --muted: #182C24;
+  --muted-foreground: #9FB0A5;
+  --accent: #1E3D33;
+  --accent-foreground: #F2EFE3;
   --destructive: #EF4444;
-  --border: #2A2A38;
-  --input: #2A2A38;
-  --ring: #C9A15A;
-  --chart-1: #C9A15A;
-  --chart-2: #8B2F3D;
-  --chart-3: #A87C45;
-  --chart-4: #4A6B2A;
-  --chart-5: #6B5D4A;
-  --sidebar: #161620;
-  --sidebar-foreground: #F5EFE6;
+  --border: #223B33;
+  --input: #223B33;
+  --ring: #D9BC82;
+  --chart-1: #D9BC82;
+  --chart-2: #4FA689;
+  --chart-3: #C9A15A;
+  --chart-4: #86A873;
+  --chart-5: #A7C4B5;
+  --sidebar: #13261F;
+  --sidebar-foreground: #F2EFE3;
   --sidebar-primary: #C9A15A;
-  --sidebar-primary-foreground: #0E0E12;
-  --sidebar-accent: #1F1F2A;
-  --sidebar-accent-foreground: #F5EFE6;
-  --sidebar-border: #2A2A38;
-  --sidebar-ring: #C9A15A;
+  --sidebar-primary-foreground: #0D1B17;
+  --sidebar-accent: #1E3D33;
+  --sidebar-accent-foreground: #F2EFE3;
+  --sidebar-border: #223B33;
+  --sidebar-ring: #D9BC82;
 }
 
 * {
@@ -140,21 +143,24 @@ body {
   overscroll-behavior-y: none;
 }
 
-/* Custom scrollbar */
+/* Custom scrollbar — رفيع وذهبي شفاف (سكينة بصريّة لا تشتت) */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--gold) 45%, transparent) transparent;
+}
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--muted-foreground);
-  border-radius: 4px;
-  opacity: 0.4;
+  background: color-mix(in srgb, var(--gold) 40%, transparent);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+  background: color-mix(in srgb, var(--gold) 70%, transparent);
 }
 
 /* Islamic geometric pattern background utility */
@@ -189,6 +195,28 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* إيقاف صريح لكل ما أضفته حزمة التجديد: رفع البطاقات، ضغط الأزرار، العوم، اللمعان */
+  .card-lift:hover,
+  .card-lift:active,
+  .pressable:active {
+    transform: none !important;
+  }
+  .card-lift {
+    transition: none !important;
+  }
+  .animate-float,
+  .animate-spin-slow,
+  .animate-ayah-pulse,
+  .animate-fade-in-up,
+  .animate-scale-in,
+  .animate-pop-in,
+  .animate-slide-in-right,
+  .equalizer-bar {
+    animation: none !important;
+  }
+  .shimmer {
+    animation: none !important;
+  }
 }
 
 /* Quran text styling */
@@ -206,10 +234,15 @@ a,
   touch-action: manipulation;
 }
 
-/* Focus visible */
+/* Focus visible — حلقة تركيز ذهبية أنيقة بهالة ناعمة */
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--ring) 22%, transparent);
+  transition:
+    box-shadow 0.2s ease,
+    outline-color 0.2s ease;
 }
 
 /* Range slider styling for audio */
@@ -314,4 +347,224 @@ input[type="range"].audio-slider::-moz-range-thumb {
   .animate-ayah-pulse {
     animation: none;
   }
+}
+
+/* ============================================================
+   SDS-2 — نظام تصميم الصادق v2 «الفخامة الهادئة»
+   المرجع الكامل: docs/DESIGN-SYSTEM.md
+   ============================================================ */
+
+/* --- تدرجات العلامة --- */
+.gradient-brand {
+  background-image: linear-gradient(135deg, var(--burgundy) 0%, #2e8066 45%, var(--gold) 100%);
+}
+.gradient-gold {
+  background-image: linear-gradient(135deg, var(--gold) 0%, #e3c888 100%);
+}
+.text-gradient-brand {
+  background: linear-gradient(120deg, var(--burgundy), var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dark .text-gradient-brand {
+  background: linear-gradient(120deg, #e3c888, var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* --- أسطح زجاجية وأضواء ناعمة --- */
+.glass-strong {
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+.shadow-glow-gold {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent),
+    0 8px 32px -8px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+.shadow-glow-primary {
+  box-shadow: 0 8px 32px -8px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+/* --- الرفعة الطفيفة (بطاقات تفاعلية) — ظل زمردي شفاف ناعم عند التحويم --- */
+.card-lift {
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease;
+}
+.card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 4px rgba(17, 42, 35, 0.05),
+    0 12px 28px -10px color-mix(in srgb, var(--primary) 30%, transparent);
+  border-color: color-mix(in srgb, var(--gold) 40%, var(--border));
+}
+.card-lift:active {
+  transform: translateY(0);
+}
+
+/* --- البصمة اللمسية: كل زر يعانق الإصبع --- */
+.pressable {
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pressable:active {
+  transform: scale(0.97);
+}
+
+/* --- حركات الدخول المعتمدة --- */
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.animate-scale-in {
+  animation: scaleIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  70% {
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.animate-pop-in {
+  animation: popIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.animate-slide-in-right {
+  animation: slideInRight 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes floatY {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.animate-float {
+  animation: floatY 4s ease-in-out infinite;
+}
+
+/* تأخيرات التتالي */
+.delay-anim-1 { animation-delay: 60ms; }
+.delay-anim-2 { animation-delay: 120ms; }
+.delay-anim-3 { animation-delay: 180ms; }
+.delay-anim-4 { animation-delay: 240ms; }
+.delay-anim-5 { animation-delay: 300ms; }
+.delay-anim-6 { animation-delay: 360ms; }
+
+/* لمعان الشيمر لهياكل التحميل */
+@keyframes shimmerX {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(
+    100deg,
+    var(--muted) 40%,
+    color-mix(in srgb, var(--card) 70%, var(--muted-foreground) 8%) 50%,
+    var(--muted) 60%
+  );
+  background-size: 200% 100%;
+  animation: shimmerX 1.6s ease-in-out infinite;
+}
+
+/* نقشة الزخرفة الإسلامية الماسية — للأغلفة والهيدرات الفخمة */
+.pattern-diamond {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath fill='none' stroke='%23C9A15A' stroke-width='0.6' opacity='0.18' d='M28 4L52 28L28 52L4 28Z M28 14L42 28L28 42L14 28Z'/%3E%3Ccircle cx='28' cy='28' r='2.5' fill='%23C9A15A' opacity='0.25'/%3E%3C/svg%3E");
+}
+
+/* ============================================================
+   T2 — لمسات تجديد الهوية «السكينة الروحانية»
+   زمردي عميق × ذهبي دافئ × عاجي ناعم — كل القيم هنا تتبع الرموز أعلاه
+   ============================================================ */
+
+/* --- توهج خلفي للـhero: شعاعان رادياليان شفافان جدًا (زمردي × ذهبي) ---
+   يُستعمل ككلاس مساعد على قسم الهيرو؛ يرسم على خلفية العنصر نفسه
+   فلا يؤثر على التخطيط ولا على التراكب. */
+.hero-glow {
+  background-image:
+    radial-gradient(
+      ellipse 55% 62% at 16% 0%,
+      color-mix(in srgb, var(--primary) 11%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 52% 58% at 86% 6%,
+      color-mix(in srgb, var(--gold) 13%, transparent),
+      transparent 74%
+    );
+}
+.dark .hero-glow {
+  /* في الليل --primary ذهبي، لذا نثبّت الزمردي صراحةً ليبقى التوهج زمرديًا × ذهبيًا */
+  background-image:
+    radial-gradient(
+      ellipse 55% 62% at 16% 0%,
+      color-mix(in srgb, #17594A 34%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 52% 58% at 86% 6%,
+      color-mix(in srgb, var(--gold) 14%, transparent),
+      transparent 74%
+    );
+}
+
+/* --- ظلال أزرار أعمق وأرقى: هالة زمردية شفافة ناعمة (تُضاف ككلاس) --- */
+.shadow-btn-emerald {
+  box-shadow:
+    0 1px 2px rgba(17, 42, 35, 0.08),
+    0 6px 16px -6px color-mix(in srgb, var(--primary) 38%, transparent);
+}
+.shadow-btn-emerald:hover {
+  box-shadow:
+    0 2px 4px rgba(17, 42, 35, 0.1),
+    0 10px 26px -8px color-mix(in srgb, var(--primary) 48%, transparent);
+}
+.shadow-btn-gold {
+  box-shadow:
+    0 1px 2px rgba(120, 90, 30, 0.1),
+    0 6px 18px -6px color-mix(in srgb, var(--gold) 40%, transparent);
+}
+
+/* --- حسن الكتابة للأرقام والإحصاءات ---
+   أرقام جدولية متساوية العرض + تباعد خفيف يمنح الإحصاءات وقورًا.
+   ملاحظة: يُخصص للأرقام فقط — لا يُستخدم letter-spacing على النص العربي
+   لأنه يفكك اتصال الحروف. */
+.stat-number {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum", "lnum";
+  letter-spacing: 0.02em;
 }

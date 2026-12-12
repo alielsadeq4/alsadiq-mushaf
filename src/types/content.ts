@@ -118,6 +118,13 @@ export interface MiscAdhkarGroup {
   items: DhikrItem[];
 }
 
+/** مرجع مدى آيات حقيقي — يُبنى منه طابور تلاوة الرقية الفعلي */
+export interface RuqyahAyahRef {
+  surahId: number;
+  from: number;
+  to: number;
+}
+
 export interface RuqyahSection {
   id: string;
   title: string;
@@ -126,6 +133,8 @@ export interface RuqyahSection {
   reference?: string;
   audioUrl?: string;
   repeat?: number;
+  /** الآيات الحقيقية للمقطع — المقاطع الدعائية (النثر المأثور) بلا آيات */
+  ayahRefs?: RuqyahAyahRef[];
 }
 
 export interface RuqyahCollection {

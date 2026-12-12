@@ -36,6 +36,25 @@ function readParts(date: Date, fmt: Intl.DateTimeFormat): HijriInfo | null {
   }
 }
 
+/**
+ * Defensive check: some engines silently fall back to the Gregorian calendar
+ * when the umalqura calendar is unknown — detect that once and gate the
+ * month-grid helpers on it (2024-01-01 CE is mid-Jumada II 1445 AH).
+ */
+function umalquraReliable(): boolean {
+  try {
+    const h = readParts(new Date(2024, 0, 1), makeFormatter());
+    return !!h && h.year >= 1444 && h.year <= 1446 && h.month >= 1 && h.month <= 12;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether the engine can compute islamic-umalqura locally (not a gregorian fallback). */
+export function isUmalquraSupported(): boolean {
+  return umalquraReliable();
+}
+
 /** Current hijri date (umalqura). */
 export function getHijriInfo(): HijriInfo | null {
   try {
@@ -43,6 +62,111 @@ export function getHijriInfo(): HijriInfo | null {
   } catch {
     return null;
   }
+}
+
+/** Today's hijri date as { year, month, day, monthName } — umalqura, computed locally. */
+export function hijriToday(): HijriInfo | null {
+  return getHijriInfo();
+}
+
+/** umalqura parts for an arbitrary gregorian date. */
+export function gregorianToHijri(date: Date): HijriInfo | null {
+  try {
+    return readParts(date, makeFormatter());
+  } catch {
+    return null;
+  }
+}
+
+/** Hijri month name by number (1..12), e.g. hijriMonthName(9) === "رمضان". */
+export function hijriMonthName(month: number): string {
+  return HIJRI_MONTH_NAMES[month - 1] || "";
+}
+
+function startOfLocalDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function addDays(d: Date, n: number): Date {
+  const r = new Date(d);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+
+/** Same gregorian calendar day? */
+function sameLocalDay(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+/**
+ * Locate the gregorian date of 1/{month}/{year} AH (umalqura).
+ * 1 Muharram 1 AH ≈ 19 July 622 CE; mean hijri year ≈ 354.367 days.
+ * Linear estimate refined by scanning ±16 days; fallback walks from today.
+ */
+function locateHijriMonthStart(year: number, month: number): Date | null {
+  if (month < 1 || month > 12 || year < 1) return null;
+  const meanDays = Math.round((year - 1) * 354.367068 + (month - 1) * 29.530589);
+  const estimate = addDays(new Date(622, 6, 19), meanDays);
+  for (let offset = -16; offset <= 16; offset++) {
+    const d = addDays(estimate, offset);
+    const h = gregorianToHijri(d);
+    if (h && h.year === year && h.month === month && h.day === 1) return d;
+  }
+  // Fallback: walk from today toward the target month (up to ~±2.2 years).
+  const today = startOfLocalDay(new Date());
+  const th = gregorianToHijri(today);
+  if (th) {
+    const delta = (year - th.year) * 12 + (month - th.month);
+    const step = delta >= 0 ? 1 : -1;
+    let probe = today;
+    for (let i = 0; i < 800; i++) {
+      probe = addDays(probe, step);
+      const h = gregorianToHijri(probe);
+      if (!h) continue;
+      if (h.year === year && h.month === month && h.day === 1) return probe;
+    }
+  }
+  return null;
+}
+
+export interface HijriGridCell {
+  /** Local-midnight gregorian date of that hijri day. */
+  gregorianDate: Date;
+  /** Hijri day of month (1..29/30). */
+  hDay: number;
+  /** Whether this cell is today's gregorian date. */
+  isToday: boolean;
+}
+
+/**
+ * Grid of the umalqura month {year, month}: one cell per hijri day, derived by
+ * walking gregorian days whose umalqura (year, month) matches. Month lengths
+ * vary 29/30 — returns [] when the calendar is unsupported or out of range.
+ */
+export function hijriMonthGrid(year: number, month: number): HijriGridCell[] {
+  if (!umalquraReliable()) return [];
+  const start = locateHijriMonthStart(year, month);
+  if (!start) return [];
+  const today = startOfLocalDay(new Date());
+  const cells: HijriGridCell[] = [];
+  const probe = new Date(start);
+  for (let i = 0; i < 31; i++) {
+    const h = gregorianToHijri(probe);
+    if (!h || h.year !== year || h.month !== month) break;
+    cells.push({
+      gregorianDate: new Date(probe),
+      hDay: h.day,
+      isToday: sameLocalDay(probe, today),
+    });
+    probe.setDate(probe.getDate() + 1);
+  }
+  return cells;
+}
+
+/** Length of a hijri month (29 or 30) — null when undeterminable. */
+export function hijriMonthLength(year: number, month: number): number | null {
+  const grid = hijriMonthGrid(year, month);
+  return grid.length ? grid.length : null;
 }
 
 export interface RamadanStatus {

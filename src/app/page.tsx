@@ -37,6 +37,12 @@ import {
   SmilePlus,
   PersonStanding,
   Calculator,
+  BookHeart,
+  Quote,
+  GraduationCap,
+  CalendarDays,
+  CompassIcon,
+  Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -48,6 +54,8 @@ import { buildSurahTrack } from "@/lib/providers/contentProvider";
 import { playSurah } from "@/lib/audio/playback";
 import { SURAHS } from "@/data/surahs";
 import { getRamadanStatus, type RamadanStatus } from "@/lib/hijri";
+import { DailyAyahCard } from "@/components/home/daily-ayah-card";
+import { WelcomeSheet } from "@/components/onboarding/welcome-sheet";
 
 /* ================= SDS-2 «الفخامة الهادئة» — local primitives ================= */
 
@@ -231,6 +239,55 @@ const SECTION_ITEMS = [
     desc: "احسب زكاة المال والذهب والفضة والتجارة بدقة",
     icon: Calculator,
     tint: "from-emerald-700 to-emerald-900",
+  },
+  {
+    href: "/adhkar",
+    title: "موسوعة الأذكار",
+    desc: "أذكار الجمعة والعيد والمطر والاستسقاء وإتمام القرآن — من حصن المسلم والصحيحين",
+    icon: BookMarked,
+    tint: "from-amber-500 to-orange-700",
+  },
+  {
+    href: "/calendar",
+    title: "التقويم الهجري",
+    desc: "الأشهر والمناسبات الإسلامية والأيام البيض — حساب محلي يعمل بلا إنترنت",
+    icon: CalendarDays,
+    tint: "from-teal-700 to-teal-900",
+  },
+  {
+    href: "/duas",
+    title: "أدعية القرآن",
+    desc: "أدعية «ربنا» في القرآن كاملًا بسياق نزولها — نسخًا ومشاركة",
+    icon: BookHeart,
+    tint: "from-indigo-700 to-purple-900",
+  },
+  {
+    href: "/hadith",
+    title: "أحاديث مختارة",
+    desc: "أربعون حديثًا صحيحًا في مواضيع الحياة مع فائدة عملية لكل حديث",
+    icon: Quote,
+    tint: "from-rose-600 to-rose-900",
+  },
+  {
+    href: "/learn",
+    title: "التعلّم",
+    desc: "الوضوء والصلاة خطوة بخطوة بالصيغ المشهورة من البخاري ومسلم",
+    icon: GraduationCap,
+    tint: "from-gold to-burgundy",
+  },
+  {
+    href: "/qibla",
+    title: "القبلة",
+    desc: "بوصلة حية لاتجاه الكعبة مع بُعد مكة عن موقعك — بلا إنترنت",
+    icon: CompassIcon,
+    tint: "from-emerald-700 to-emerald-900",
+  },
+  {
+    href: "/stats",
+    title: "إحصائياتي",
+    desc: "إنجازاتك في مكان واحد: دقائق الاستماع والتسبيح وصفحات الختمة والأوسمة",
+    icon: Trophy,
+    tint: "from-amber-500 to-orange-700",
   },
 ];
 
@@ -444,6 +501,11 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* ===================== AYAH OF THE DAY ===================== */}
+      <section className="mt-4" aria-label="آية اليوم">
+        <DailyAyahCard />
+      </section>
+
       {/* ===================== STATS BAR ===================== */}
       <section className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
         {[
@@ -611,7 +673,7 @@ export default function HomePage() {
 
       {/* ===================== SECTIONS ===================== */}
       <section id="sections" className="mt-10 scroll-mt-20">
-        <SectionTitle title="الأقسام" subtitle="ثمانية عشر قسمًا، كل محتواها موثق بمصدره" />
+        <SectionTitle title="الأقسام" subtitle="خمسة وعشرون قسمًا، كل محتواها موثق بمصدره" />
         <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
           {SECTION_ITEMS.map((cat, idx) => {
             const Icon = cat.icon;
@@ -802,6 +864,8 @@ export default function HomePage() {
           الصادق — منصة استماع إسلامية مجانية من إعداد علي محمد الصادق © 2026
         </p>
       </section>
+
+      <WelcomeSheet />
     </div>
   );
 }

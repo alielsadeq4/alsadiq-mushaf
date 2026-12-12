@@ -232,6 +232,127 @@
           "sizes": "192x192"
         }
       ]
+    },
+    {
+      "name": "أذكار الموسوعة",
+      "short_name": "الموسوعة",
+      "url": "/adhkar",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "التقويم الهجري",
+      "short_name": "التقويم",
+      "url": "/calendar",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "أدعية قرآنية",
+      "short_name": "الأدعية",
+      "url": "/duas",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "أحاديث مختارة",
+      "short_name": "الأربعون",
+      "url": "/hadith",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "التعلّم",
+      "short_name": "التعلّم",
+      "url": "/learn",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "القبلة",
+      "short_name": "القبلة",
+      "url": "/qibla",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "إنجازاتي",
+      "short_name": "إنجازاتي",
+      "url": "/stats",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "الصيام",
+      "short_name": "الصيام",
+      "url": "/fasting",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "الحج والعمرة",
+      "short_name": "الحج",
+      "url": "/hajj",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "الاستخارة",
+      "short_name": "الاستخارة",
+      "url": "/istikhara",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "قصص الأنبياء",
+      "short_name": "الأنبياء",
+      "url": "/prophets",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ],
   "screenshots": [],

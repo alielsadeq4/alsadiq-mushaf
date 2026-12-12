@@ -8,6 +8,7 @@ import {
   Play,
   FileText,
   Languages,
+  ImagePlus,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import {
@@ -20,6 +21,8 @@ import {
   TRANSLATION_SOURCE,
   type TranslationVerse,
 } from "@/services/quran/translationService";
+import { getSurahById } from "@/data/surahs";
+import { ShareImageDialog } from "@/components/quran/share-image-dialog";
 import { shareAyah } from "@/lib/share";
 import { cn } from "@/lib/utils";
 
@@ -191,6 +194,10 @@ export function QuranTextView({
       // shareAyah handles its own fallbacks; silent here
     }
   };
+
+  // الآية المُخطرّة لمشاركتها كصورة (بطاقة Canvas)
+  const [imageAyah, setImageAyah] = useState<QuranVerse | null>(null);
+  const surahMeta = getSurahById(surahId);
 
   // ============ Loading skeleton ============
   if (loading) {
@@ -396,6 +403,15 @@ export function QuranTextView({
                   >
                     <Share2 className="h-4.5 w-4.5" />
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setImageAyah(verse)}
+                    aria-label={`مشاركة الآية ${verse.n} كصورة`}
+                    title="مشاركة كصورة"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-all hover:bg-muted hover:text-foreground active:scale-90"
+                  >
+                    <ImagePlus className="h-4.5 w-4.5" aria-hidden="true" />
+                  </button>
                 </div>
 
                 {/* Tafsir panel */}
@@ -434,6 +450,17 @@ export function QuranTextView({
           {TRANSLATION_SOURCE}
         </p>
       )}
+
+      {/* حوار مشاركة الآية كصورة */}
+      <ShareImageDialog
+        open={imageAyah !== null}
+        onOpenChange={(o) => {
+          if (!o) setImageAyah(null);
+        }}
+        text={imageAyah?.text ?? ""}
+        surahName={surahMeta?.name ?? "القرآن"}
+        ayahNumber={imageAyah?.n ?? 0}
+      />
     </Card>
   );
 }
